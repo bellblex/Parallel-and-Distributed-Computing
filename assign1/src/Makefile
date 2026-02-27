@@ -10,7 +10,7 @@ TARGET = matrixproduct
 # Source files
 SRC = matrixproduct.cpp
 
-# Object files (same as the source files, but with .o extension)
+# Object files 
 OBJ = $(SRC:.cpp=.o)
 
 # Default target
@@ -18,7 +18,7 @@ all: $(TARGET)
 
 # Rule to link the object files and create the executable
 $(TARGET): $(OBJ)
-	$(CXX) $(OBJ) -o $(TARGET)
+	$(CXX) $(CXXFLAGS) $(OBJ) -o $(TARGET)
 
 # Rule to compile the source files into object files
 %.o: %.cpp
@@ -32,5 +32,5 @@ clean:
 run: $(TARGET)
 	./$(TARGET)
 
-# PHONY targets (these don't create files)
+# PHONY targets 
 .PHONY: all clean run
