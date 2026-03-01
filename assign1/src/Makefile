@@ -5,10 +5,10 @@ CXX = g++
 CXXFLAGS = -std=c++11 -Wall -O2
 
 # Target executable name
-TARGET = matrixproduct
+TARGET = MatrixProduct
 
 # Source files
-SRC = matrixproduct.cpp
+SRC = MatrixProduct.cpp
 
 # Object files 
 OBJ = $(SRC:.cpp=.o)

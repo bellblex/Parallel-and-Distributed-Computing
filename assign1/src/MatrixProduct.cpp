@@ -73,7 +73,7 @@ void OnMultLine(int m_ar, int m_br)
 {
     SYSTEMTIME Time1, Time2;
     char st[100];
-    int i, j, k;
+    int i, j;
 
     double *pha, *phb, *phc;
 
@@ -97,12 +97,17 @@ void OnMultLine(int m_ar, int m_br)
 
     Time1 = clock();
 
-    for(int i = 0; i<m_ar; i++){
-        for(k= 0; k<m_ar; k++){
-            for(j = 0; j<m_ar; j++){
-                phc[i*m_ar + j] += pha[i*m_ar + k] * phb[k*m_br + j];
-            }
-        }
+    //Melhorei algoritmo -> Melhora tempo: ordem i-k-j vs i-j-k, não repete calculos do index
+    for (int i = 0; i < m_ar; i++) { 
+        int iRowA = i * m_ar; //start index of row i in matrix A
+        int iRowC = i * m_br; 
+        for (int k = 0; k < m_ar; k++) { 
+            double a = pha[iRowA + k]; 
+            int kRowB = k * m_br; 
+            for (int j = 0; j < m_br; j++) { 
+                phc[iRowC + j] += a * phb[kRowB + j]; 
+            } 
+        } 
     }
 
     Time2 = clock();
@@ -153,17 +158,27 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
     }
 
     Time1 = clock();
+    
+    //Melhorei algoritmo -> Melhora tempo:
+    for (i0 = 0; i0 < m_ar; i0 += bkSize) {
+        for (k0 = 0; k0 < m_ar; k0 += bkSize) {
+            for (j0 = 0; j0 < m_ar; j0 += bkSize) {
 
-    for (i0 = 0; i0<m_ar; i0+= bkSize){
-        for (j0 = 0; j0< m_ar; j0 += bkSize){
-            for(k0=0; k0<m_ar; k0 += bkSize){
-                for(i =i0; i < min(i0 +bkSize, m_ar); ++i){ // dentro dos blocos
-                    for(k =k0; k < min(k0 +bkSize, m_ar); ++k){
-                        for(j = j0; j < min(j0 +bkSize, m_ar); ++j){
-                            phc[i*m_ar + j] += pha[i*m_ar + k] * phb[k*m_ar + j];
+                int iMax = min(i0 + bkSize, m_ar);
+                int kMax = min(k0 + bkSize, m_ar);
+                int jMax = min(j0 + bkSize, m_ar);
+
+                for (i = i0; i < iMax; ++i) { // dentro dos blocos
+                    int iRowA = i * m_ar;
+                    int iRowC = i * m_ar;
+                    for (k = k0; k < kMax; ++k) {
+                        double a = pha[iRowA + k];
+                        int kRowB = k * m_ar;
+                        for (j = j0; j < jMax; ++j) {
+                            phc[iRowC + j] += a * phb[kRowB + j];
                         }
                     }
-                }
+            }
             }
         }
     }
