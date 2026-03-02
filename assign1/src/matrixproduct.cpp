@@ -52,6 +52,9 @@ void OnMult(int m_ar, int m_br)
          (double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << st;
 
+    double flops =  (2.0 * m_ar * m_ar * m_ar) / ((double)(Time2 - Time1) / CLOCKS_PER_SEC) ;
+    cout << "FLOPS: " << flops << endl;
+
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
     {
@@ -110,6 +113,9 @@ void OnMultLine(int m_ar, int m_br)
     snprintf(st, sizeof(st), "Time: %3.3f seconds\n",
          (double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << st;
+
+    double flops =  (2.0 * m_ar * m_ar * m_ar) / ((double)(Time2 - Time1) / CLOCKS_PER_SEC) ;
+    cout << "FLOPS: " << flops << endl;
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
@@ -174,6 +180,9 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
          (double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << st;
 
+    double flops =  (2.0 * m_ar * m_ar * m_ar) / ((double)(Time2 - Time1) / CLOCKS_PER_SEC) ;
+    cout << "FLOPS: " << flops << endl;
+
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
     {
@@ -190,55 +199,33 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
 
 int main(int argc, char *argv[])
 {
-    int lin, col;
-    int op;
+    if (argc < 3) {
+        cout << "Usage: ./matrixproduct <op> <size> [blocksize]" << endl;
+        cout << "  op: 1=OnMult, 2=OnMultLine, 3=OnMultBlock" << endl;
+        return 1;
+    }
 
-    do {
-        cout << endl << "1. Multiplication" << endl;
-        cout << "2. Line Multiplication" << endl;
-        cout << "3. Block Multiplication" << endl;
-        cout << "0. Exit" << endl;
-        cout << "Selection?: ";
-        cin >> op;
+    int op          = atoi(argv[1]);
+    int matrix_size = atoi(argv[2]);
+    int block_size  = (argc >= 4) ? atoi(argv[3]) : 0;
 
-        if (op == 0)
+    cout << "Dimensions: " << matrix_size << endl;
+
+    switch (op) {
+        case 1:
+            OnMult(matrix_size, matrix_size);
             break;
-            
-        switch (op) {
-            case 1:
-                //para incrementar automaticamente de 512 em 512 desde dimensoes desde 1024 até 3072
-                for(int i= 1024; i<=3072; i+=512){
-                    lin = col = i;
-                    cout << "Dimensions: lins=cols ? " << col << endl ;
-                    OnMult(lin, col);
-                }
-                break;
-            case 2:
-                for(int i= 1024; i<=3072; i+=512){
-                    lin = col = i;
-                    cout << "Dimensions: lins=cols ? " << col << endl ;
-                    OnMultLine(lin, col); 
-                }
-                //esta parte do case 2 é apenas nesta versao em c++; não fazer em java 
-                for(int i= 4096; i<=10240; i+=2048){ 
-                    lin = col = i;
-                    cout << "Dimensions: lins=cols ? " << col << endl ;
-                    OnMultLine(lin, col);
-                }
-                break;
-            case 3:
-                for (int blockSize : {128, 256, 512}){
-                    for(int i= 4096; i<=10240; i+=2048){
-                        lin = col = i;
-                        cout << "Dimensions: lins=cols ? " << col << endl ;
-                        cout << "Block Size? " << blockSize << endl ;
-                        OnMultBlock(lin, col, blockSize);
-                    }
-                }
-                break;
-            }
-
-    } while (op != 0);
+        case 2:
+            OnMultLine(matrix_size, matrix_size);
+            break;
+        case 3:
+            cout << "Block Size: " << block_size << endl;
+            OnMultBlock(matrix_size, matrix_size, block_size);
+            break;
+        default:
+            cout << "Invalid op. Use 1, 2 or 3." << endl;
+            return 1;
+    }
 
     return 0;
 }
