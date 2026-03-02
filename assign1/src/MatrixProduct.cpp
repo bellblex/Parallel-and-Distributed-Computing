@@ -10,7 +10,7 @@ using namespace std;
 
 //multiplies one line of the first matrix by each column of the
 //second matrix 
-void OnMult(int m_ar, int m_br) 
+void OnMult(int m_ar) 
 {
     SYSTEMTIME Time1, Time2;
     
@@ -24,24 +24,24 @@ void OnMult(int m_ar, int m_br)
     phb = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phc = (double *)malloc((m_ar * m_ar) * sizeof(double));
 
-    for(i = 0; i < m_ar; i++)
-        for(j = 0; j < m_ar; j++)
-            pha[i*m_ar + j] = 1.0;
-
-    for(i = 0; i < m_br; i++)
-        for(j = 0; j < m_br; j++)
-            phb[i*m_br + j] = (double)(i + 1);
-
+    for(i = 0; i < m_ar; i++) {
+        for(j = 0; j < m_ar; j++) {
+            int k = i*m_ar + j;
+            pha[k] = 1.0;
+            phb[k] = (double)(i + 1);
+        }
+    }
+            
     Time1 = clock();
 
     for(i = 0; i < m_ar; i++)
     {
-        for(j = 0; j < m_br; j++)
+        for(j = 0; j < m_ar; j++)
         {
             temp = 0;
             for(k = 0; k < m_ar; k++)
             {    
-                temp += pha[i*m_ar + k] * phb[k*m_br + j];
+                temp += pha[i*m_ar + k] * phb[k*m_ar + j];
             }
             phc[i*m_ar + j] = temp;
         }
@@ -52,13 +52,14 @@ void OnMult(int m_ar, int m_br)
          (double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << st;
 
-    double flops =  (2.0 * m_ar * m_ar * m_ar) / ((double)(Time2 - Time1) / CLOCKS_PER_SEC) ;
+    double flops =  (2.0 * m_ar * m_ar * m_ar) /
+                    ((double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << "FLOPS: " << flops << endl;
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
     {
-        for(j = 0; j < min(10, m_br) ; j++)
+        for(j = 0; j < min(10, m_ar) ; j++)
             cout << phc[j] << " ";
     }
     cout << endl;
@@ -72,7 +73,7 @@ void OnMult(int m_ar, int m_br)
 // Line-by-line matrix multiplication
 // multiplies an element from the first matrix by the
 // correspondent line of the second matrix
-void OnMultLine(int m_ar, int m_br) 
+void OnMultLine(int m_ar) 
 {
     SYSTEMTIME Time1, Time2;
     char st[100];
@@ -84,17 +85,12 @@ void OnMultLine(int m_ar, int m_br)
     phb = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phc = (double *)malloc((m_ar * m_ar) * sizeof(double));
 
-    for(i = 0; i < m_ar; i++)
-        for(j = 0; j < m_ar; j++)
-            pha[i*m_ar + j] = 1.0;
-
-    for(i = 0; i < m_br; i++)
-        for(j = 0; j < m_br; j++)
-            phb[i*m_br + j] = (double)(i + 1);
-            
-    for(int i = 0; i<m_ar; i++){
-        for(int j = 0; j<m_ar; j++){
-            phc[i*m_ar + j] = 0.0; //inicializar phc para a acumulação
+    for(i = 0; i < m_ar; i++) {
+        for(j = 0; j < m_ar; j++) {
+            int k = i*m_ar + j;
+            pha[k] = 1.0;
+            phb[k] = (double)(i + 1);
+            phc[k] = 0.0; //inicializar phc para a acumulação
         }
     }
 
@@ -103,11 +99,11 @@ void OnMultLine(int m_ar, int m_br)
     //Melhorei algoritmo -> Melhora tempo: ordem i-k-j vs i-j-k, não repete calculos do index
     for (int i = 0; i < m_ar; i++) { 
         int iRowA = i * m_ar; //start index of row i in matrix A
-        int iRowC = i * m_br; 
+        int iRowC = i * m_ar; 
         for (int k = 0; k < m_ar; k++) { 
             double a = pha[iRowA + k]; 
-            int kRowB = k * m_br; 
-            for (int j = 0; j < m_br; j++) { 
+            int kRowB = k * m_ar; 
+            for (int j = 0; j < m_ar; j++) { 
                 phc[iRowC + j] += a * phb[kRowB + j]; 
             } 
         } 
@@ -119,13 +115,14 @@ void OnMultLine(int m_ar, int m_br)
          (double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << st;
 
-    double flops =  (2.0 * m_ar * m_ar * m_ar) / ((double)(Time2 - Time1) / CLOCKS_PER_SEC) ;
+    double flops =  (2.0 * m_ar * m_ar * m_ar) /
+                    ((double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << "FLOPS: " << flops << endl;
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
     {
-        for(j = 0; j < min(10, m_br) ; j++)
+        for(j = 0; j < min(10, m_ar) ; j++)
             cout << phc[j] << " ";
     }
     cout << endl;
@@ -137,7 +134,7 @@ void OnMultLine(int m_ar, int m_br)
 
 
 // Block matrix multiplication
-void OnMultBlock(int m_ar, int m_br, int bkSize)
+void OnMultBlock(int m_ar, int bkSize)
 {
  SYSTEMTIME Time1, Time2;
     char st[100];
@@ -149,17 +146,12 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
     phb = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phc = (double *)malloc((m_ar * m_ar) * sizeof(double));
 
-    for(i = 0; i < m_ar; i++)
-        for(j = 0; j < m_ar; j++)
-            pha[i*m_ar + j] = 1.0;
-
-    for(i = 0; i < m_br; i++)
-        for(j = 0; j < m_br; j++)
-            phb[i*m_br + j] = (double)(i + 1);
-            
-    for(int i = 0; i<m_ar; i++){
-        for(int j = 0; j<m_ar; j++){
-            phc[i*m_ar + j] = 0.0; //inicializar phc para a acumulação
+    for(i = 0; i < m_ar; i++) {
+        for(j = 0; j < m_ar; j++) {
+            int idx = i*m_ar + j;
+            pha[idx] = 1.0;
+            phb[idx] = (double)(i + 1);
+            phc[idx] = 0.0; //inicializar phc para a acumulação
         }
     }
 
@@ -174,7 +166,7 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
                 int kMax = min(k0 + bkSize, m_ar);
                 int jMax = min(j0 + bkSize, m_ar);
 
-                for (i = i0; i < iMax; ++i) { // dentro dos blocos
+                for (i = i0; i < iMax; ++i) {
                     int iRowA = i * m_ar;
                     int iRowC = i * m_ar;
                     for (k = k0; k < kMax; ++k) {
@@ -184,7 +176,7 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
                             phc[iRowC + j] += a * phb[kRowB + j];
                         }
                     }
-            }
+                }
             }
         }
     }
@@ -195,13 +187,14 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
          (double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << st;
 
-    double flops =  (2.0 * m_ar * m_ar * m_ar) / ((double)(Time2 - Time1) / CLOCKS_PER_SEC) ;
+    double flops =  (2.0 * m_ar * m_ar * m_ar) /
+                    ((double)(Time2 - Time1) / CLOCKS_PER_SEC);
     cout << "FLOPS: " << flops << endl;
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
     {
-        for(j = 0; j < min(10, m_br) ; j++)
+        for(j = 0; j < min(10, m_ar) ; j++)
             cout << phc[j] << " ";
     }
     cout << endl;
@@ -210,8 +203,6 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
     free(phb);
     free(phc);
 }
-
-
 int main(int argc, char *argv[])
 {
     if (argc < 3) {
@@ -220,22 +211,22 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    int op          = atoi(argv[1]);
+    int op = atoi(argv[1]);
     int matrix_size = atoi(argv[2]);
-    int block_size  = (argc >= 4) ? atoi(argv[3]) : 0;
+    int block_size = (argc >= 4) ? atoi(argv[3]) : 0;
 
     cout << "Dimensions: " << matrix_size << endl;
 
     switch (op) {
         case 1:
-            OnMult(matrix_size, matrix_size);
+            OnMult(matrix_size);
             break;
         case 2:
-            OnMultLine(matrix_size, matrix_size);
+            OnMultLine(matrix_size);
             break;
         case 3:
             cout << "Block Size: " << block_size << endl;
-            OnMultBlock(matrix_size, matrix_size, block_size);
+            OnMultBlock(matrix_size, block_size);
             break;
         default:
             cout << "Invalid op. Use 1, 2 or 3." << endl;
