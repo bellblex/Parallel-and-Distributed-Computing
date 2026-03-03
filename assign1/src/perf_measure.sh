@@ -3,7 +3,7 @@ EVENTS="mem_load_retired.l1_miss,mem_load_retired.l2_miss"
 
 g++ -O2 -g -o MatrixProduct MatrixProduct.cpp
 
-# javac MatrixProduct.java
+javac MatrixProduct.java
 
 {
 echo "1-OnMult" 
