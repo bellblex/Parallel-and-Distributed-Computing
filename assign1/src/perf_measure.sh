@@ -35,6 +35,4 @@ echo "2-OnMultLine"
      perf stat -e $EVENTS java MatrixProduct 2 $size
  done
 
-} 
-
-2>&1 | tee results1.txt
+} 2>&1 | tee results1.txt
