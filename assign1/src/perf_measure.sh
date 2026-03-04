@@ -6,6 +6,8 @@ g++ -O2 -g -o MatrixProduct MatrixProduct.cpp
 javac MatrixProduct.java
 
 {
+echo "C/C++"
+
 echo "1-OnMult" 
 for size in 1024 1536 2048 2560 3072; do
     perf stat -e $EVENTS ./MatrixProduct 1 $size
@@ -35,4 +37,4 @@ echo "2-OnMultLine"
      perf stat -e $EVENTS java MatrixProduct 2 $size
  done
 
-} 2>&1 | tee results1.txt
+} 2>&1 | tee results2.txt

@@ -1,0 +1,631 @@
+C/C++
+1-OnMult
+Dimensions: 1024
+Time: 3.154 seconds
+FLOPS: 6.80881e+08
+Result matrix: 
+524800 524800 524800 524800 524800 524800 524800 524800 524800 524800 
+
+ Performance counter stats for './MatrixProduct 1 1024':
+
+         955753819      cpu_core/mem_load_retired.l1_miss/                                        (99,62%)
+         954209977      cpu_core/mem_load_retired.l2_miss/                                        (99,62%)
+
+       3,167952279 seconds time elapsed
+
+       3,151149000 seconds user
+       0,016995000 seconds sys
+
+
+Dimensions: 1536
+Time: 14.705 seconds
+FLOPS: 4.9287e+08
+Result matrix: 
+1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 
+
+ Performance counter stats for './MatrixProduct 1 1536':
+
+        3262215693      cpu_core/mem_load_retired.l1_miss/                                        (99,55%)
+        3230086633      cpu_core/mem_load_retired.l2_miss/                                        (99,55%)
+
+      14,721629638 seconds time elapsed
+
+      14,678451000 seconds user
+       0,042004000 seconds sys
+
+
+Dimensions: 2048
+Time: 41.566 seconds
+FLOPS: 4.13317e+08
+Result matrix: 
+2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 
+
+ Performance counter stats for './MatrixProduct 1 2048':
+
+        7826805783      cpu_core/mem_load_retired.l1_miss/                                        (99,89%)
+        7671790023      cpu_core/mem_load_retired.l2_miss/                                        (99,89%)
+
+      41,596529408 seconds time elapsed
+
+      41,543844000 seconds user
+       0,051002000 seconds sys
+
+
+Dimensions: 2560
+Time: 79.826 seconds
+FLOPS: 4.20345e+08
+Result matrix: 
+3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 
+
+ Performance counter stats for './MatrixProduct 1 2560':
+
+       16529276100      cpu_core/mem_load_retired.l1_miss/                                        (99,99%)
+       15716996017      cpu_core/mem_load_retired.l2_miss/                                        (99,99%)
+
+      79,873367244 seconds time elapsed
+
+      79,793727000 seconds user
+       0,075997000 seconds sys
+
+
+Dimensions: 3072
+Time: 167.728 seconds
+FLOPS: 3.45692e+08
+Result matrix: 
+4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 
+
+ Performance counter stats for './MatrixProduct 1 3072':
+
+       28643994483      cpu_core/mem_load_retired.l1_miss/                                        (99,87%)
+       27191396997      cpu_core/mem_load_retired.l2_miss/                                        (99,87%)
+
+     167,836490658 seconds time elapsed
+
+     167,662133000 seconds user
+       0,127997000 seconds sys
+
+
+2-OnMultLine
+Dimensions: 1024
+Time: 0.438 seconds
+FLOPS: 4.90693e+09
+Result matrix: 
+524800 524800 524800 524800 524800 524800 524800 524800 524800 524800 
+
+ Performance counter stats for './MatrixProduct 2 1024':
+
+          51963739      cpu_core/mem_load_retired.l1_miss/                                        (97,49%)
+            818336      cpu_core/mem_load_retired.l2_miss/                                        (97,49%)
+
+       0,447856194 seconds time elapsed
+
+       0,439822000 seconds user
+       0,007996000 seconds sys
+
+
+Dimensions: 1536
+Time: 1.589 seconds
+FLOPS: 4.56124e+09
+Result matrix: 
+1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 
+
+ Performance counter stats for './MatrixProduct 2 1536':
+
+         194342382      cpu_core/mem_load_retired.l1_miss/                                        (99,65%)
+           9736455      cpu_core/mem_load_retired.l2_miss/                                        (99,65%)
+
+       1,612987983 seconds time elapsed
+
+       1,596874000 seconds user
+       0,015998000 seconds sys
+
+
+Dimensions: 2048
+Time: 4.511 seconds
+FLOPS: 3.80872e+09
+Result matrix: 
+2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 
+
+ Performance counter stats for './MatrixProduct 2 2048':
+
+         535926528      cpu_core/mem_load_retired.l1_miss/                                        (99,41%)
+          68736584      cpu_core/mem_load_retired.l2_miss/                                        (99,41%)
+
+       4,547284438 seconds time elapsed
+
+       4,516459000 seconds user
+       0,029996000 seconds sys
+
+
+Dimensions: 2560
+Time: 9.037 seconds
+FLOPS: 3.71303e+09
+Result matrix: 
+3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 
+
+ Performance counter stats for './MatrixProduct 2 2560':
+
+        1126326656      cpu_core/mem_load_retired.l1_miss/                                        (99,97%)
+         161280328      cpu_core/mem_load_retired.l2_miss/                                        (99,97%)
+
+       9,094900450 seconds time elapsed
+
+       9,047463000 seconds user
+       0,045992000 seconds sys
+
+
+Dimensions: 3072
+Time: 16.060 seconds
+FLOPS: 3.6103e+09
+Result matrix: 
+4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 
+
+ Performance counter stats for './MatrixProduct 2 3072':
+
+        2268646816      cpu_core/mem_load_retired.l1_miss/                                        (99,99%)
+         332908480      cpu_core/mem_load_retired.l2_miss/                                        (99,99%)
+
+      16,142931038 seconds time elapsed
+
+      16,068843000 seconds user
+       0,069986000 seconds sys
+
+
+Dimensions: 4096
+Time: 41.767 seconds
+FLOPS: 3.29065e+09
+Result matrix: 
+8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 
+
+ Performance counter stats for './MatrixProduct 2 4096':
+
+        9931031478      cpu_core/mem_load_retired.l1_miss/                                        (99,86%)
+        1092618316      cpu_core/mem_load_retired.l2_miss/                                        (99,86%)
+
+      41,909111577 seconds time elapsed
+
+      41,780501000 seconds user
+       0,124989000 seconds sys
+
+
+Dimensions: 6144
+Time: 140.740 seconds
+FLOPS: 3.29585e+09
+Result matrix: 
+1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 
+
+ Performance counter stats for './MatrixProduct 2 6144':
+
+       38654476179      cpu_core/mem_load_retired.l1_miss/                                        (99,76%)
+        3648856046      cpu_core/mem_load_retired.l2_miss/                                        (99,76%)
+
+     141,042819015 seconds time elapsed
+
+     140,482354000 seconds user
+       0,545954000 seconds sys
+
+
+Dimensions: 8192
+Time: 327.217 seconds
+FLOPS: 3.36019e+09
+Result matrix: 
+3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 
+
+ Performance counter stats for './MatrixProduct 2 8192':
+
+       92555356623      cpu_core/mem_load_retired.l1_miss/                                        (99,94%)
+        8421378737      cpu_core/mem_load_retired.l2_miss/                                        (99,94%)
+
+     327,759242184 seconds time elapsed
+
+     327,285110000 seconds user
+       0,442966000 seconds sys
+
+
+Dimensions: 10240
+Time: 640.067 seconds
+FLOPS: 3.35509e+09
+Result matrix: 
+5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 
+
+ Performance counter stats for './MatrixProduct 2 10240':
+
+      179193213216      cpu_core/mem_load_retired.l1_miss/                                        (99,85%)
+       16359647575      cpu_core/mem_load_retired.l2_miss/                                        (99,85%)
+
+     641,013056928 seconds time elapsed
+
+     640,066809000 seconds user
+       0,797905000 seconds sys
+
+
+3-OnMultBlock
+Dimensions: 4096
+Block Size: 128
+Time: 31.034 seconds
+FLOPS: 4.42872e+09
+Result matrix: 
+8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 
+
+ Performance counter stats for './MatrixProduct 3 4096 128':
+
+        4303423565      cpu_core/mem_load_retired.l1_miss/                                        (99,99%)
+         252371398      cpu_core/mem_load_retired.l2_miss/                                        (99,99%)
+
+      31,175256384 seconds time elapsed
+
+      31,053796000 seconds user
+       0,116980000 seconds sys
+
+
+Dimensions: 6144
+Block Size: 128
+Time: 110.798 seconds
+FLOPS: 4.1865e+09
+Result matrix: 
+1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 
+
+ Performance counter stats for './MatrixProduct 3 6144 128':
+
+       16158346511      cpu_core/mem_load_retired.l1_miss/                                        (99,87%)
+        4853691360      cpu_core/mem_load_retired.l2_miss/                                        (99,87%)
+
+     111,114636265 seconds time elapsed
+
+     110,833925000 seconds user
+       0,264968000 seconds sys
+
+
+Dimensions: 8192
+Block Size: 128
+Time: 269.559 seconds
+FLOPS: 4.07893e+09
+Result matrix: 
+3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 
+
+ Performance counter stats for './MatrixProduct 3 8192 128':
+
+       39570757869      cpu_core/mem_load_retired.l1_miss/                                        (99,97%)
+       17233285364      cpu_core/mem_load_retired.l2_miss/                                        (99,97%)
+
+     270,125126009 seconds time elapsed
+
+     269,636047000 seconds user
+       0,455951000 seconds sys
+
+
+Dimensions: 10240
+Block Size: 128
+Time: 528.258 seconds
+FLOPS: 4.06522e+09
+Result matrix: 
+5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 
+
+ Performance counter stats for './MatrixProduct 3 10240 128':
+
+       76243197454      cpu_core/mem_load_retired.l1_miss/                                        (99,74%)
+       34976649117      cpu_core/mem_load_retired.l2_miss/                                        (99,74%)
+
+     529,163960063 seconds time elapsed
+
+     528,325982000 seconds user
+       0,716880000 seconds sys
+
+
+Dimensions: 4096
+Block Size: 256
+Time: 29.598 seconds
+FLOPS: 4.64355e+09
+Result matrix: 
+8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 
+
+ Performance counter stats for './MatrixProduct 3 4096 256':
+
+        5114763012      cpu_core/mem_load_retired.l1_miss/                                        (99,99%)
+         559284095      cpu_core/mem_load_retired.l2_miss/                                        (99,99%)
+
+      29,740794451 seconds time elapsed
+
+      29,583600000 seconds user
+       0,151972000 seconds sys
+
+
+Dimensions: 6144
+Block Size: 256
+Time: 101.721 seconds
+FLOPS: 4.56009e+09
+Result matrix: 
+1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 
+
+ Performance counter stats for './MatrixProduct 3 6144 256':
+
+       16951578795      cpu_core/mem_load_retired.l1_miss/                                        (100,00%)
+        3226345718      cpu_core/mem_load_retired.l2_miss/                                        (100,00%)
+
+     102,035326719 seconds time elapsed
+
+     101,761855000 seconds user
+       0,256959000 seconds sys
+
+
+Dimensions: 8192
+Block Size: 256
+Time: 250.140 seconds
+FLOPS: 4.39559e+09
+Result matrix: 
+3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 
+
+ Performance counter stats for './MatrixProduct 3 8192 256':
+
+       40783116973      cpu_core/mem_load_retired.l1_miss/                                        (99,98%)
+        8474867871      cpu_core/mem_load_retired.l2_miss/                                        (99,98%)
+
+     250,694262201 seconds time elapsed
+
+     250,217414000 seconds user
+       0,439937000 seconds sys
+
+
+Dimensions: 10240
+Block Size: 256
+Time: 479.403 seconds
+FLOPS: 4.4795e+09
+Result matrix: 
+5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 
+
+ Performance counter stats for './MatrixProduct 3 10240 256':
+
+       80049451403      cpu_core/mem_load_retired.l1_miss/                                        (99,96%)
+       17948929374      cpu_core/mem_load_retired.l2_miss/                                        (99,96%)
+
+     480,262750883 seconds time elapsed
+
+     479,388508000 seconds user
+       0,806894000 seconds sys
+
+
+Dimensions: 4096
+Block Size: 512
+Time: 29.304 seconds
+FLOPS: 4.69006e+09
+Result matrix: 
+8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 8.39066e+06 
+
+ Performance counter stats for './MatrixProduct 3 4096 512':
+
+        5775438939      cpu_core/mem_load_retired.l1_miss/                                        (99,80%)
+         606316780      cpu_core/mem_load_retired.l2_miss/                                        (99,80%)
+
+      29,451612620 seconds time elapsed
+
+      29,320778000 seconds user
+       0,125986000 seconds sys
+
+
+Dimensions: 6144
+Block Size: 512
+Time: 99.279 seconds
+FLOPS: 4.67224e+09
+Result matrix: 
+1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 1.88774e+07 
+
+ Performance counter stats for './MatrixProduct 3 6144 512':
+
+       19058967960      cpu_core/mem_load_retired.l1_miss/                                        (99,98%)
+        2005578081      cpu_core/mem_load_retired.l2_miss/                                        (99,98%)
+
+      99,594296595 seconds time elapsed
+
+      99,328076000 seconds user
+       0,254969000 seconds sys
+
+
+Dimensions: 8192
+Block Size: 512
+Time: 269.307 seconds
+FLOPS: 4.08275e+09
+Result matrix: 
+3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 3.35585e+07 
+
+ Performance counter stats for './MatrixProduct 3 8192 512':
+
+       42690254426      cpu_core/mem_load_retired.l1_miss/                                        (99,96%)
+        5554771648      cpu_core/mem_load_retired.l2_miss/                                        (99,96%)
+
+     269,857760348 seconds time elapsed
+
+     269,148692000 seconds user
+       0,672924000 seconds sys
+
+
+Dimensions: 10240
+Block Size: 512
+Time: 461.228 seconds
+FLOPS: 4.65601e+09
+Result matrix: 
+5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 5.24339e+07 
+
+ Performance counter stats for './MatrixProduct 3 10240 512':
+
+       88566037428      cpu_core/mem_load_retired.l1_miss/                                        (99,54%)
+        9298569432      cpu_core/mem_load_retired.l2_miss/                                        (99,54%)
+
+     462,180125503 seconds time elapsed
+
+     461,150323000 seconds user
+       0,871894000 seconds sys
+
+
+Java
+1-OnMult
+Dimensions: 1024
+Time: 3,104 seconds
+FLOPS: 6.918839649916354E8
+Result matrix:
+524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 
+
+ Performance counter stats for 'java MatrixProduct 1 1024':
+
+        1000946721      cpu_core/mem_load_retired.l1_miss/                                        (98,95%)
+         998413253      cpu_core/mem_load_retired.l2_miss/                                        (98,95%)
+
+       3,175669412 seconds time elapsed
+
+       3,193727000 seconds user
+       0,027048000 seconds sys
+
+
+Dimensions: 1536
+Time: 17,074 seconds
+FLOPS: 4.244898720372646E8
+Result matrix:
+1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 
+
+ Performance counter stats for 'java MatrixProduct 1 1536':
+
+        3361824213      cpu_core/mem_load_retired.l1_miss/                                        (99,76%)
+        3338778834      cpu_core/mem_load_retired.l2_miss/                                        (99,76%)
+
+      17,160995295 seconds time elapsed
+
+      17,181918000 seconds user
+       0,039011000 seconds sys
+
+
+Dimensions: 2048
+Time: 34,234 seconds
+FLOPS: 5.018376240612012E8
+Result matrix:
+2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 
+
+ Performance counter stats for 'java MatrixProduct 1 2048':
+
+        8011518177      cpu_core/mem_load_retired.l1_miss/                                        (99,52%)
+        7901646709      cpu_core/mem_load_retired.l2_miss/                                        (99,52%)
+
+      34,357014967 seconds time elapsed
+
+      34,350100000 seconds user
+       0,080037000 seconds sys
+
+
+Dimensions: 2560
+Time: 97,660 seconds
+FLOPS: 3.435851080765361E8
+Result matrix:
+3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 
+
+ Performance counter stats for 'java MatrixProduct 1 2560':
+
+       16181107361      cpu_core/mem_load_retired.l1_miss/                                        (99,85%)
+       15705279193      cpu_core/mem_load_retired.l2_miss/                                        (99,85%)
+
+      97,811920628 seconds time elapsed
+
+      97,828825000 seconds user
+       0,120041000 seconds sys
+
+
+Dimensions: 3072
+Time: 148,179 seconds
+FLOPS: 3.912967043319786E8
+Result matrix:
+4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 
+
+ Performance counter stats for 'java MatrixProduct 1 3072':
+
+       29657972409      cpu_core/mem_load_retired.l1_miss/                                        (99,86%)
+       26873729406      cpu_core/mem_load_retired.l2_miss/                                        (99,86%)
+
+     148,349746384 seconds time elapsed
+
+     147,838370000 seconds user
+       0,687299000 seconds sys
+
+
+2-OnMultLine
+Dimensions: 1024
+Time: 0,481 seconds
+FLOPS: 4.467633782455546E9
+Result matrix:
+524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 524800.0 
+
+ Performance counter stats for 'java MatrixProduct 2 1024':
+
+           6739372      cpu_core/mem_load_retired.l1_miss/                                        (97,16%)
+            412328      cpu_core/mem_load_retired.l2_miss/                                        (97,16%)
+
+       0,596233814 seconds time elapsed
+
+       0,577664000 seconds user
+       0,038309000 seconds sys
+
+
+Dimensions: 1536
+Time: 1,675 seconds
+FLOPS: 4.326366977922224E9
+Result matrix:
+1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 1180416.0 
+
+ Performance counter stats for 'java MatrixProduct 2 1536':
+
+          41704720      cpu_core/mem_load_retired.l1_miss/                                        (98,82%)
+           3250547      cpu_core/mem_load_retired.l2_miss/                                        (98,82%)
+
+       1,778233440 seconds time elapsed
+
+       1,769640000 seconds user
+       0,048126000 seconds sys
+
+
+Dimensions: 2048
+Time: 4,770 seconds
+FLOPS: 3.601399247923837E9
+Result matrix:
+2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 2098176.0 
+
+ Performance counter stats for 'java MatrixProduct 2 2048':
+
+         151197966      cpu_core/mem_load_retired.l1_miss/                                        (99,44%)
+          17457265      cpu_core/mem_load_retired.l2_miss/                                        (99,44%)
+
+       4,892037989 seconds time elapsed
+
+       4,873272000 seconds user
+       0,054969000 seconds sys
+
+
+Dimensions: 2560
+Time: 8,876 seconds
+FLOPS: 3.7805637465792212E9
+Result matrix:
+3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 3278080.0 
+
+ Performance counter stats for 'java MatrixProduct 2 2560':
+
+         244749450      cpu_core/mem_load_retired.l1_miss/                                        (99,68%)
+          21674754      cpu_core/mem_load_retired.l2_miss/                                        (99,68%)
+
+       9,014014702 seconds time elapsed
+
+       8,991870000 seconds user
+       0,086017000 seconds sys
+
+
+Dimensions: 3072
+Time: 15,810 seconds
+FLOPS: 3.667430428618151E9
+Result matrix:
+4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 4720128.0 
+
+ Performance counter stats for 'java MatrixProduct 2 3072':
+
+         376756140      cpu_core/mem_load_retired.l1_miss/                                        (99,79%)
+          25574656      cpu_core/mem_load_retired.l2_miss/                                        (99,79%)
+
+      15,968187525 seconds time elapsed
+
+      15,941894000 seconds user
+       0,099067000 seconds sys
+
+
