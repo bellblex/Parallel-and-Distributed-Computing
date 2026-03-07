@@ -1,0 +1,109 @@
+Part 2.1 - Parallel Matrix Multiplication
+1st Parallel Implementation of Simple (omp parallel for on i)
+Threads: 4
+Dimensions: 1024
+Threads: 4
+Time: 2.66846 seconds
+FLOPS: 8.04767e+08
+Result matrix: 
+524800 524800 524800 524800 524800 524800 524800 524800 524800 524800 
+Threads: 4
+Dimensions: 1536
+Threads: 4
+Time: 8.78326 seconds
+FLOPS: 8.25178e+08
+Result matrix: 
+1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 
+Threads: 4
+Dimensions: 2048
+Threads: 4
+Time: 47.4842 seconds
+FLOPS: 3.61802e+08
+Result matrix: 
+2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 
+Threads: 4
+Dimensions: 2560
+Threads: 4
+Time: 46.9333 seconds
+FLOPS: 7.14938e+08
+Result matrix: 
+3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 
+Threads: 4
+Dimensions: 3072
+Threads: 4
+Time: 107.734 seconds
+FLOPS: 5.38196e+08
+Result matrix: 
+4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 
+2nd Parallel Implementation of Simple (omp parallel + omp for on k)
+Threads: 4
+Dimensions: 1024
+Threads: 4
+Time: 5.3412 seconds
+FLOPS: 4.0206e+08
+Result matrix: 
+32896 98432 163968 98432 98432 32896 32896 98432 32896 98432 
+Threads: 4
+Dimensions: 1536
+Threads: 4
+Time: 19.057 seconds
+FLOPS: 3.8032e+08
+Result matrix: 
+221376 221376 221376 221376 221376 221376 221376 516288 516288 516288 
+Threads: 4
+Dimensions: 2048
+Threads: 4
+Time: 99.4419 seconds
+FLOPS: 1.72763e+08
+Result matrix: 
+917760 917760 917760 917760 917760 393472 655616 655616 655616 917760 
+Threads: 4
+Dimensions: 2560
+Threads: 4
+Time: 89.3179 seconds
+FLOPS: 3.75674e+08
+Result matrix: 
+1.43392e+06 1.43392e+06 1.43392e+06 1.43392e+06 1.43392e+06 1.43392e+06 205120 1.02432e+06 1.02432e+06 1.43392e+06 
+Threads: 4
+Dimensions: 3072
+Threads: 4
+Time: 216.837 seconds
+FLOPS: 2.67399e+08
+Result matrix: 
+2.06477e+06 2.06477e+06 2.06477e+06 2.06477e+06 2.06477e+06 2.06477e+06 2.06477e+06 2.06477e+06 885120 885120 
+Parallel Line
+Threads: 4
+Dimensions: 1024
+Threads: 4
+Time: 0.228984 seconds
+FLOPS: 9.37832e+09
+Result matrix: 
+524800 524800 524800 524800 524800 524800 524800 524800 524800 524800 
+Threads: 4
+Dimensions: 1536
+Threads: 4
+Time: 0.861648 seconds
+FLOPS: 8.4115e+09
+Result matrix: 
+1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 
+Threads: 4
+Dimensions: 2048
+Threads: 4
+Time: 2.07708 seconds
+FLOPS: 8.27115e+09
+Result matrix: 
+2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 
+Threads: 4
+Dimensions: 2560
+Threads: 4
+Time: 4.16837 seconds
+FLOPS: 8.04978e+09
+Result matrix: 
+3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 
+Threads: 4
+Dimensions: 3072
+Threads: 4
+Time: 6.99762 seconds
+FLOPS: 8.28597e+09
+Result matrix: 
+4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 
