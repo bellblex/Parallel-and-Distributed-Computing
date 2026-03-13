@@ -7,19 +7,17 @@
 
 using namespace std;
 
-#define SYSTEMTIME clock_t
-
 //multiplies one line of the first matrix by each column of the
 //second matrix 
 void OnMult(int m_ar, int num_threads) 
 {
-    
-    char st[100];
+
     double temp;
     int i, j, k;
 
     double *pha, *phb, *phc;
 
+    double time_seq_start = omp_get_wtime(); //sequencial
     pha = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phb = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phc = (double *)malloc((m_ar * m_ar) * sizeof(double));
@@ -32,10 +30,13 @@ void OnMult(int m_ar, int num_threads)
             phb[k] = (double)(i + 1);
         }
     }
+    double time_seq_end = omp_get_wtime(); //sequencial
+    double time_seq = time_seq_end - time_seq_start;
     
     omp_set_num_threads(num_threads);
-    double time1 =  omp_get_wtime();
-    #pragma omp parallel for private(i,j,k) shared(pha,phb,phc)
+    double time_par_start =  omp_get_wtime(); //paralelo
+
+    #pragma omp parallel for private(i,j,k,temp) shared(pha,phb,phc)
     for(i = 0; i < m_ar; i++)
     {
         for(j = 0; j < m_ar; j++)
@@ -49,10 +50,13 @@ void OnMult(int m_ar, int num_threads)
         }
     }
 
-    double time2 =  omp_get_wtime();
+    double time_par_end =  omp_get_wtime();//paralelo
+    double time_par = time_par_end - time_par_start;
 
-    snprintf(st, sizeof(st), "Time: %3.3f seconds\n", time2 - time1);
-    cout << st;
+    double time_total = time_par + time_seq;
+    double s = time_seq/time_total;
+    double speedup = 1.0/(s+(1.0-s)/num_threads);
+    double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
@@ -61,6 +65,11 @@ void OnMult(int m_ar, int num_threads)
             cout << phc[j] << " ";
     }
     cout << endl;
+
+    cout << "Sequential time:" << time_seq << "segundos" << endl;
+    cout << "Parallel time:" << time_par << "segundos" << endl;
+    cout << "GFlops:" << gflops   << endl;
+    cout << "Speedup:" << speedup << "for p=" << num_threads << endl;
 
     free(pha);
     free(phb);
@@ -78,6 +87,7 @@ void OnMultLine(int m_ar, int num_threads)
 
     double *pha, *phb, *phc;
 
+    double time_seq_start = omp_get_wtime();
     pha = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phb = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phc = (double *)malloc((m_ar * m_ar) * sizeof(double));
@@ -90,10 +100,11 @@ void OnMultLine(int m_ar, int num_threads)
             phc[k] = 0.0; //inicializar phc para a acumulação
         }
     }
+    double time_seq_end = omp_get_wtime();
+    double time_seq = time_seq_end - time_seq_start;
 
     omp_set_num_threads(num_threads);
-    double time1 =  omp_get_wtime();
-
+    double time_par_start = omp_get_wtime();
     #pragma omp parallel for private(i,k,j) shared(pha,phb,phc)
     for (i = 0; i < m_ar; i++) { 
         int iRowA = i * m_ar; //start index of row i in matrix A
@@ -107,10 +118,13 @@ void OnMultLine(int m_ar, int num_threads)
         } 
     }
 
-    double time2 = omp_get_wtime();
+    double time_par_end = omp_get_wtime();
+    double time_par = time_par_end - time_par_start;
 
-    snprintf(st, sizeof(st), "Time: %3.3f seconds\n", time2 - time1);
-    cout << st;
+    double time_total = time_par + time_seq;
+    double s = time_seq/time_total;
+    double speedup = 1.0/(s+(1.0-s)/num_threads);
+    double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
@@ -119,6 +133,11 @@ void OnMultLine(int m_ar, int num_threads)
             cout << phc[j] << " ";
     }
     cout << endl;
+
+    cout << "Sequential time:" << time_seq << "segundos" << endl;
+    cout << "Parallel time:" << time_par << "segundos" << endl;
+    cout << "GFlops:" << gflops   << endl;
+    cout << "Speedup:" << speedup << "for p=" << num_threads << endl;
 
     free(pha);
     free(phb);
