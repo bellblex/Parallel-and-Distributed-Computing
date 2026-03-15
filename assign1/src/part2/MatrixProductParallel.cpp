@@ -66,10 +66,10 @@ void OnMult(int m_ar, int num_threads)
     }
     cout << endl;
 
-    cout << "Sequential time:" << time_seq << "segundos" << endl;
-    cout << "Parallel time:" << time_par << "segundos" << endl;
-    cout << "GFlops:" << gflops   << endl;
-    cout << "Speedup:" << speedup << "for p=" << num_threads << endl;
+    cout << "Sequential time: " << time_seq << " segundos" << endl;
+    cout << "Parallel time: " << time_par << " segundos" << endl;
+    cout << "GFlops: " << gflops   << endl;
+    cout << "Speedup: " << speedup << " for p= " << num_threads << endl;
 
     free(pha);
     free(phb);
@@ -134,10 +134,10 @@ void OnMultLine(int m_ar, int num_threads)
     }
     cout << endl;
 
-    cout << "Sequential time:" << time_seq << "segundos" << endl;
-    cout << "Parallel time:" << time_par << "segundos" << endl;
-    cout << "GFlops:" << gflops   << endl;
-    cout << "Speedup:" << speedup << "for p=" << num_threads << endl;
+    cout << "Sequential time: " << time_seq << " segundos" << endl;
+    cout << "Parallel time: " << time_par << " segundos" << endl;
+    cout << "GFlops: " << gflops   << endl;
+    cout << "Speedup: " << speedup << " for p= " << num_threads << endl;
 
     free(pha);
     free(phb);

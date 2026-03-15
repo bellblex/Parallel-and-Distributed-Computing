@@ -1,0 +1,42 @@
+Part 2.1 - Parallel Matrix Multiplication-our code
+Parallel Implementation of Simple Mult
+Dimensions: 1024
+Threads: 4
+Result matrix: 
+524800 524800 524800 524800 524800 524800 524800 524800 524800 524800 
+Sequential time: 0.00690976 segundos
+Parallel time: 0.699411 segundos
+GFlops: 3.07042
+Speedup: 3.88595 for p= 4
+Dimensions: 1536
+Threads: 4
+Result matrix: 
+1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 
+Sequential time: 0.0154798 segundos
+Parallel time: 2.65057 segundos
+GFlops: 2.73442
+Speedup: 3.93152 for p= 4
+Dimensions: 2048
+Threads: 4
+Result matrix: 
+2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 
+Sequential time: 0.0260903 segundos
+Parallel time: 6.68043 segundos
+GFlops: 2.57167
+Speedup: 3.95386 for p= 4
+Dimensions: 2560
+Threads: 4
+Result matrix: 
+3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 
+Sequential time: 0.0378176 segundos
+Parallel time: 17.7604 segundos
+GFlops: 1.88928
+Speedup: 3.97466 for p= 4
+Dimensions: 3072
+Threads: 4
+Result matrix: 
+4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 
+Sequential time: 0.069708 segundos
+Parallel time: 41.8241 segundos
+GFlops: 1.38633
+Speedup: 3.98013 for p= 4
