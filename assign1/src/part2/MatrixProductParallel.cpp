@@ -57,6 +57,7 @@ void OnMult(int m_ar, int num_threads)
     double s = time_seq/time_total;
     double speedup = 1.0/(s+(1.0-s)/num_threads);
     double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
+    double efficiency = speedup/num_threads;
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
@@ -70,6 +71,7 @@ void OnMult(int m_ar, int num_threads)
     cout << "Parallel time: " << time_par << " segundos" << endl;
     cout << "GFlops: " << gflops   << endl;
     cout << "Speedup: " << speedup << " for p= " << num_threads << endl;
+    cout << "Efficiency: " << efficiency << endl; 
 
     free(pha);
     free(phb);
@@ -125,6 +127,7 @@ void OnMultLine(int m_ar, int num_threads)
     double s = time_seq/time_total;
     double speedup = 1.0/(s+(1.0-s)/num_threads);
     double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
+    double efficiency = speedup/num_threads;
 
     cout << "Result matrix: " << endl;
     for(i = 0; i < 1; i++)
@@ -138,6 +141,7 @@ void OnMultLine(int m_ar, int num_threads)
     cout << "Parallel time: " << time_par << " segundos" << endl;
     cout << "GFlops: " << gflops   << endl;
     cout << "Speedup: " << speedup << " for p= " << num_threads << endl;
+    cout << "Efficiency: " << efficiency << endl; 
 
     free(pha);
     free(phb);
