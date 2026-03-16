@@ -3,6 +3,7 @@
 #include <iomanip>
 #include <time.h>
 #include <omp.h>
+#include <cstring> 
 
 using namespace std;
 
@@ -28,28 +29,50 @@ void OnMultParallel1(int m_ar, int num_threads){
     double time_seq_end = omp_get_wtime(); //sequencial
     double time_seq = time_seq_end - time_seq_start;
 
-    omp_set_num_threads(num_threads);
-    double time_par_start =  omp_get_wtime(); //paralelo
+ omp_set_num_threads(num_threads);
+double time_par_start = omp_get_wtime();
 
-    #pragma omp parallel for
-    for (int i = 0; i < m_ar; i++){
+#pragma omp parallel for
+for (int i = 0; i < m_ar; i++){
+    int iRowA = i * m_ar;
+    int iRowC = i * m_ar;
+    for (int k = 0; k < m_ar; k++){
+        double a = pha[iRowA + k];
+        int kRowB = k * m_ar;
         for (int j = 0; j < m_ar; j++){
-            double temp = 0;
-            for (int k = 0; k < m_ar; k++){
-                temp += pha[i * m_ar + k] * phb[k * m_ar + j];
-            }
-            phc[i * m_ar + j] = temp;
+            phc[iRowC + j] += a * phb[kRowB + j];
         }
     }
+}
 
-    double time_par_end =  omp_get_wtime();//paralelo
-    double time_par = time_par_end - time_par_start;
+double time_par_end = omp_get_wtime();
+double time_par = time_par_end - time_par_start;
 
-    double time_total = time_par + time_seq;
-    double s = time_seq/time_total;
-    double speedup = 1.0/(s+(1.0-s)/num_threads);
-    double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
-    double efficiency = speedup/num_threads;
+memset(phc, 0, m_ar * m_ar * sizeof(double));
+
+omp_set_num_threads(1);
+double time_serial_start = omp_get_wtime();
+
+#pragma omp parallel for
+for (int i = 0; i < m_ar; i++){
+    int iRowA = i * m_ar;
+    int iRowC = i * m_ar;
+    for (int k = 0; k < m_ar; k++){
+        double a = pha[iRowA + k];
+        int kRowB = k * m_ar;
+        for (int j = 0; j < m_ar; j++){
+            phc[iRowC + j] += a * phb[kRowB + j];
+        }
+    }
+}
+
+double time_serial_end = omp_get_wtime();
+double time_serial = time_serial_end - time_serial_start;
+
+double speedup = time_serial / time_par;
+double efficiency = (speedup / num_threads) * 100.0;
+double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
+    
 
     cout << "Result matrix: " << endl;
     for (int j = 0; j < min(10, m_ar); j++)
@@ -108,11 +131,10 @@ void OnMultParallel2(int m_ar, int num_threads){
     double time_par_end = omp_get_wtime();
     double time_par = time_par_end - time_par_start;
 
-    double time_total = time_par + time_seq;
-    double s = time_seq/time_total;
-    double speedup = 1.0/(s+(1.0-s)/num_threads);
+    double speedup = time_seq / time_par;
+    double efficiency = (speedup/num_threads) * 100.0;
     double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
-    double efficiency = speedup/num_threads;
+    
 
     cout << "Result matrix: " << endl;
     for (int j = 0; j < min(10, m_ar); j++)
