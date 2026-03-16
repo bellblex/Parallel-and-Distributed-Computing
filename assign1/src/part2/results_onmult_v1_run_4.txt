@@ -1,0 +1,160 @@
+RUN 4
+
+Part 2.1 - Parallel Matrix Multiplication-our implementation
+Parallel Implementation of OnMult
+
+Dimensions: 1024
+Threads: 4
+Result matrix: 
+524800 524800 524800 524800 524800 524800 524800 524800 524800 524800 
+Sequential time: 0.00486122 segundos
+Parallel time: 0.686707 segundos
+GFlops: 3.12722
+Speedup: 3.91739 for p= 4
+Efficiency: 0.979348
+
+Dimensions: 1536
+Threads: 4
+Result matrix: 
+1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 
+Sequential time: 0.010602 segundos
+Parallel time: 2.40235 segundos
+GFlops: 3.01694
+Speedup: 3.94796 for p= 4
+Efficiency: 0.98699
+
+Dimensions: 2048
+Threads: 4
+Result matrix: 
+2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 
+Sequential time: 0.0303553 segundos
+Parallel time: 6.62155 segundos
+GFlops: 2.59454
+Speedup: 3.94598 for p= 4
+Efficiency: 0.986495
+
+Dimensions: 2560
+Threads: 4
+Result matrix: 
+3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 
+Sequential time: 0.0367198 segundos
+Parallel time: 17.3826 segundos
+GFlops: 1.93034
+Speedup: 3.97486 for p= 4
+Efficiency: 0.993716
+
+Dimensions: 3072
+Threads: 4
+Result matrix: 
+4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 
+Sequential time: 0.0598286 segundos
+Parallel time: 32.84 segundos
+GFlops: 1.76559
+Speedup: 3.9783 for p= 4
+Efficiency: 0.994574
+
+Part 2.1 - Parallel Matrix Multiplication-V1
+1st Parallel Implementation of V1 (omp parallel for on i)
+
+Dimensions: 1024
+Threads: 4
+Result matrix: 
+524800 524800 524800 524800 524800 524800 524800 524800 524800 524800 
+Sequential time: 0.0112515 segundos
+Parallel time: 0.701427 segundos
+GFlops: 3.06159
+Speedup: 3.81911 for p= 4
+Efficiency: 0.954779
+
+Dimensions: 1536
+Threads: 4
+Result matrix: 
+1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 1.18042e+06 
+Sequential time: 0.0219446 segundos
+Parallel time: 2.42327 segundos
+GFlops: 2.9909
+Speedup: 3.89513 for p= 4
+Efficiency: 0.973782
+
+Dimensions: 2048
+Threads: 4
+Result matrix: 
+2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 2.09818e+06 
+Sequential time: 0.0340744 segundos
+Parallel time: 6.60871 segundos
+GFlops: 2.59958
+Speedup: 3.93938 for p= 4
+Efficiency: 0.984845
+
+Dimensions: 2560
+Threads: 4
+Result matrix: 
+3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 3.27808e+06 
+Sequential time: 0.0510401 segundos
+Parallel time: 17.0543 segundos
+GFlops: 1.9675
+Speedup: 3.96451 for p= 4
+Efficiency: 0.991128
+
+Dimensions: 3072
+Threads: 4
+Result matrix: 
+4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 4.72013e+06 
+Sequential time: 0.0806469 segundos
+Parallel time: 32.3064 segundos
+GFlops: 1.79475
+Speedup: 3.97034 for p= 4
+Efficiency: 0.992585
+
+2nd Parallel Implementation of V1 (omp parallel + omp for on k)
+
+Dimensions: 1024
+Threads: 4
+Result matrix: 
+32896 32896 32896 32896 163968 163968 32896 98432 98432 98432 
+Sequential time: 0.013409 segundos
+Parallel time: 3.04265 segundos
+GFlops: 0.705795
+Speedup: 3.94803 for p= 4
+Efficiency: 0.987008
+
+Dimensions: 1536
+Threads: 4
+Result matrix: 
+73920 73920 73920 73920 73920 73920 73920 73920 73920 73920 
+Sequential time: 0.020912 segundos
+Parallel time: 7.46047 segundos
+GFlops: 0.971488
+Speedup: 3.96674 for p= 4
+Efficiency: 0.991684
+
+Dimensions: 2048
+Threads: 4
+Result matrix: 
+917760 655616 917760 655616 917760 655616 917760 655616 393472 393472 
+Sequential time: 0.0547309 segundos
+Parallel time: 16.9528 segundos
+GFlops: 1.01339
+Speedup: 3.96175 for p= 4
+Efficiency: 0.990438
+
+Dimensions: 2560
+Threads: 4
+Result matrix: 
+614720 1.02432e+06 205120 1.43392e+06 614720 205120 1.02432e+06 205120 614720 1.43392e+06 
+Sequential time: 0.0559753 segundos
+Parallel time: 32.5039 segundos
+GFlops: 1.03232
+Speedup: 3.97948 for p= 4
+Efficiency: 0.994869
+
+Dimensions: 3072
+Threads: 4
+Result matrix: 
+1.47494e+06 2.06477e+06 1.47494e+06 2.06477e+06 1.47494e+06 2.06477e+06 1.47494e+06 885120 1.47494e+06 885120 
+Sequential time: 0.0822635 segundos
+Parallel time: 71.0974 segundos
+GFlops: 0.81553
+Speedup: 3.98618 for p= 4
+Efficiency: 0.996545
+

@@ -49,6 +49,7 @@ void OnMultParallel1(int m_ar, int num_threads){
     double s = time_seq/time_total;
     double speedup = 1.0/(s+(1.0-s)/num_threads);
     double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
+    double efficiency = speedup/num_threads;
 
     cout << "Result matrix: " << endl;
     for (int j = 0; j < min(10, m_ar); j++)
@@ -59,6 +60,8 @@ void OnMultParallel1(int m_ar, int num_threads){
     cout << "Parallel time: " << time_par << " segundos" << endl;
     cout << "GFlops: " << gflops   << endl;
     cout << "Speedup: " << speedup << " for p= " << num_threads << endl;
+    cout << "Efficiency: " << efficiency << endl; 
+
 
     free(pha);
     free(phb);
@@ -109,6 +112,7 @@ void OnMultParallel2(int m_ar, int num_threads){
     double s = time_seq/time_total;
     double speedup = 1.0/(s+(1.0-s)/num_threads);
     double gflops = (2.0 * m_ar * m_ar * m_ar) / (time_par * 1e9);
+    double efficiency = speedup/num_threads;
 
     cout << "Result matrix: " << endl;
     for (int j = 0; j < min(10, m_ar); j++)
@@ -119,6 +123,7 @@ void OnMultParallel2(int m_ar, int num_threads){
     cout << "Parallel time: " << time_par << " segundos" << endl;
     cout << "GFlops: " << gflops   << endl;
     cout << "Speedup: " << speedup << " for p= " << num_threads << endl;
+    cout << "Efficiency: " << efficiency << endl; 
 
     free(pha);
     free(phb);
