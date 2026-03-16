@@ -253,7 +253,7 @@ double OnMultLineParallelCollapse2(int m_ar, int num_threads, bool print = true)
     return time_par;
 }
 
-static double run_op(int op, int n, int threads, bool print = true) {
+static double options(int op, int n, int threads, bool print = true) {
     switch (op) {
         case 1: 
             return OnMultParallel1(n, threads, print);
@@ -292,8 +292,8 @@ int main(int argc, char *argv[]) {
     cout << "Threads: " << threads << endl;
     cout << "Operation: " << op << endl;
 
-    double tp = run_op(op, n, threads, true);
-    double t1 = run_op(op, n, 1, false);
+    double tp = options(op, n, threads, true);
+    double t1 = options(op, n, 1, false);
 
     double speedup_value = t1 / tp;
     double efficiency = speedup_value / threads;
