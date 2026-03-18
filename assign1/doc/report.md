@@ -1,5 +1,6 @@
 ## Results and Analysis
 
+## Part 1: Performance evaluation of a single core
 
 ### Simple vs Line Matrix Multiplication (C++ and Java)
 
@@ -56,3 +57,5 @@ so it would likely hurt performance.
 The overview graph summarizes the progression clearly: Simple is by far the slowest, Line offers
 a major improvement through better cache usage, and Block pushes performance further by maximizing
 data reuse within the cache hierarchy.
+
+## Part 2: Performance evaluation of a multi-core implementation

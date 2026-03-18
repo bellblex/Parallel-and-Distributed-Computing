@@ -35,16 +35,11 @@ static double gflops(int m_ar, double time_par) {
 //paraleliza o loop exterior (i): cada thread trata linhas diferentes
 double OnMultParallel1(int m_ar, int num_threads, bool print = true) {
     double *pha, *phb, *phc;
-    double time_seq_start = omp_get_wtime(); 
-    
     pha = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phb = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phc = (double *)malloc((m_ar * m_ar) * sizeof(double));
 
     matrices_initialization(pha, phb, phc, m_ar);
-
-    double time_seq_end = omp_get_wtime();
-    double time_seq = time_seq_end - time_seq_start;
 
     omp_set_num_threads(num_threads);
     double time_par_start = omp_get_wtime();
@@ -65,9 +60,6 @@ double OnMultParallel1(int m_ar, int num_threads, bool print = true) {
 
     if (print) {
         print_result(phc, m_ar);
-        cout << "Sequential time: " << time_seq << " segundos" << endl;
-        cout << "Parallel time: " << time_par << " segundos" << endl;
-        cout << "GFLOPS: " << gflops(m_ar, time_par) << endl;
     }
 
     free(pha); 
@@ -81,15 +73,12 @@ double OnMultParallel1(int m_ar, int num_threads, bool print = true) {
 double OnMultParallel2(int m_ar, int num_threads, bool print = true) {
     double *pha, *phb, *phc;
 
-    double time_seq_start = omp_get_wtime();
     pha = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phb = (double *)malloc((m_ar * m_ar) * sizeof(double));
     phc = (double *)malloc((m_ar * m_ar) * sizeof(double));
 
     matrices_initialization(pha, phb, phc, m_ar);
-    
-    double time_seq_end = omp_get_wtime();
-    double time_seq = time_seq_end - time_seq_start;
+
 
     omp_set_num_threads(num_threads);
     double time_par_start = omp_get_wtime();
@@ -114,9 +103,6 @@ double OnMultParallel2(int m_ar, int num_threads, bool print = true) {
 
     if (print) {
         print_result(phc, m_ar);
-        cout << "Sequential time: " << time_seq << " segundos" << endl;
-        cout << "Parallel time: " << time_par << " segundos" << endl;
-        cout << "GFLOPS: " << gflops(m_ar, time_par) << endl;
     }
 
     free(pha); 
@@ -125,7 +111,7 @@ double OnMultParallel2(int m_ar, int num_threads, bool print = true) {
     return time_par;
 }
 
-// 3ª Implementação paralela do Line
+// 1ª Implementação paralela do Line
 // paraleliza o loop exterior (i) - cada thread trata linhas diferentes
 double OnMultLineParallel(int m_ar, int num_threads, bool print = true) {
     double *pha, *phb, *phc;
@@ -157,8 +143,6 @@ double OnMultLineParallel(int m_ar, int num_threads, bool print = true) {
 
     if (print) {
         print_result(phc, m_ar);
-        cout << "Parallel time: " << time_par << " segundos" << endl;
-        cout << "GFLOPS: " << gflops(m_ar, time_par) << endl;
     }
 
     free(pha); 
@@ -166,7 +150,7 @@ double OnMultLineParallel(int m_ar, int num_threads, bool print = true) {
     free(phc);
     return time_par;
 }
-// 4ª Implementação paralela do Line com for simd
+// 2ª Implementação paralela do Line com for simd
 double OnMultLineParallelSimd(int m_ar, int num_threads, bool print = true) {
     double *pha, *phb, *phc;
 
@@ -202,8 +186,6 @@ double OnMultLineParallelSimd(int m_ar, int num_threads, bool print = true) {
 
     if (print) {
         print_result(phc, m_ar);
-        cout << "Parallel time: " << time_par << " segundos" << endl;
-        cout << "GFLOPS: " << gflops(m_ar, time_par) << endl;
     }
 
     free(pha);
@@ -212,7 +194,7 @@ double OnMultLineParallelSimd(int m_ar, int num_threads, bool print = true) {
     return time_par;
 }
 
-// 5ª Implementação paralela do Line com collapse(2)
+// 3ª Implementação paralela do Line com collapse(2)
 double OnMultLineParallelCollapse2(int m_ar, int num_threads, bool print = true) {
     double *pha, *phb, *phc;
 
@@ -243,8 +225,6 @@ double OnMultLineParallelCollapse2(int m_ar, int num_threads, bool print = true)
 
     if (print) {
         print_result(phc, m_ar);
-        cout << "Parallel time: " << time_par << " segundos" << endl;
-        cout << "GFLOPS: " << gflops(m_ar, time_par) << endl;
     }
 
     free(pha); 
@@ -287,21 +267,13 @@ int main(int argc, char *argv[]) {
     int n = atoi(argv[2]);
     int threads = atoi(argv[3]);
 
-    cout << fixed << setprecision(6);
-    cout << "Dimensions: " << n << endl;
-    cout << "Threads: " << threads << endl;
-    cout << "Operation: " << op << endl;
+
 
     double tp = options(op, n, threads, true);
-    double t1 = options(op, n, 1, false);
+    
+    cout << "Time: " << tp << " s" << endl;
+    cout << "GFLOPS: " << gflops(n, tp)  << endl;
 
-    double speedup_value = t1 / tp;
-    double efficiency = speedup_value / threads;
-    double gflops_value = gflops(n, tp);
-
-    cout << "GFLOPS: " << gflops_value << endl;
-    cout << "Speedup: " << speedup_value << endl;
-    cout << "Efficiency: " << efficiency << endl;
 
     return 0;
 }
