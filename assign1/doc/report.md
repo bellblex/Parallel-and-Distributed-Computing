@@ -59,3 +59,26 @@ a major improvement through better cache usage, and Block pushes performance fur
 data reuse within the cache hierarchy.
 
 ## Part 2: Performance evaluation of a multi-core implementation
+
+### Version 1: Parallel Simple Matrix Multiplication
+
+#### GFLOPS
+![GFLOPS Version 1](../src/graphs/graph_part2_gflops_v1_simple.png)
+
+#### Speedup
+![Speedup Version 1](../src/graphs/graph_part2_speedup_v1_simple.png)
+
+#### Efficiency
+![Efficiency Version 1](../src/graphs/graph_part2_efficiency_v1_simple.png)
+
+
+### Version 2: Parallel Line Matrix Multiplication
+
+#### GFLOPS
+![GFLOPS Version 2](../src/graphs/graph_part2_gflops_v2_line.png)
+
+#### Speedup
+![Speedup Version 2](../src/graphs/graph_part2_speedup_v2_line.png)
+
+#### Efficiency
+![Efficiency Version 2](../src/graphs/graph_part2_efficiency_v2_line.png)
