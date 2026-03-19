@@ -62,6 +62,8 @@ data reuse within the cache hierarchy.
 
 ### Version 1: Parallel Simple Matrix Multiplication
 
+TER EM ATENCAO: Version 1 - Incomplete Solution 2 (omp parallel + omp for on k)  -- as matrizes sao diferentes: preciso explicar 
+
 #### GFLOPS
 ![GFLOPS Version 1](../src/graphs/graph_part2_gflops_v1_simple.png)
 
