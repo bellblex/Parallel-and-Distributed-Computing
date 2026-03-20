@@ -277,3 +277,120 @@ plt.close()
 print("Saved graph_part2_efficiency_v2_line.png")
 
 print("\nAll part 2 graphs were successfully created!")
+
+# ─── PART 2.2 ────────────────────────────────────────────────────────────────
+import numpy as np
+
+threads    = [4,    8,    12,   16,   20,   24  ]
+threads_no24 = [4, 8,    12,   16,   20        ]
+
+# ── Op3: omp parallel for on i ───────────────────────────────────────────────
+# Runs 1-5 for 4-20 threads; 24 threads only Runs 1 e 2
+op3_gflops_4_20 = [
+    np.mean([11.881,  11.617506, 11.9555, 12.0279, 11.9841]),  # 4
+    np.mean([14.6352, 14.486212, 14.5829, 14.835,  14.4625]),  # 8
+    np.mean([18.3262, 18.503025, 17.9166, 18.28,   18.3335]),  # 12
+    np.mean([23.8624, 22.516012, 22.3899, 22.3827, 22.5701]),  # 16
+    np.mean([20.6287, 20.620862, 20.0122, 20.3065, 20.1943]),  # 20
+]
+op3_gflops_24 = np.mean([19.3487, 19.202831])
+
+op3_speedup_4_20 = [
+    np.mean([3.585831, 3.521032, 3.561882, 3.597773, 3.575102]),
+    np.mean([4.417079, 4.390479, 4.344659, 4.437418, 4.314462]),
+    np.mean([5.531063, 5.607894, 5.337879, 5.467893, 5.469272]),
+    np.mean([7.201951, 6.824150, 6.670576, 6.695105, 6.733128]),
+    np.mean([6.225985, 6.249768, 5.962215, 6.074074, 6.024380]),
+]
+op3_speedup_24 = np.mean([5.839648, 5.819991])
+
+op3_gflops  = op3_gflops_4_20  + [op3_gflops_24 ]
+op3_speedup = op3_speedup_4_20 + [op3_speedup_24]
+
+# ── Op5: omp parallel for + collapse(2) + atomic ─────────────────────────────
+# Runs 1-5 for 4-20 threads; 24 threads only Runs 1 e 2
+op5_gflops_4_20 = [
+    np.mean([1.57631,  1.576585, 1.57674, 1.57666, 1.57659]),
+    np.mean([2.36317,  2.362739, 2.36317, 2.36368, 2.36399]),
+    np.mean([2.99229,  3.028804, 3.02972, 3.02903, 3.02671]),
+    np.mean([3.08541,  3.084304, 3.08538, 3.08458, 3.08322]),
+    np.mean([3.07985,  3.079219, 3.04299, 3.06843, 3.06736]),
+]
+op5_gflops_24 = np.mean([3.05689, 3.076986])
+
+op5_speedup_4_20 = [
+    np.mean([3.998070, 4.005142, 3.997780, 4.001486, 3.995876]),
+    np.mean([5.993832, 6.002280, 5.991747, 5.998882, 5.991542]),
+    np.mean([7.589509, 7.694346, 7.681782, 7.687497, 7.671209]),
+    np.mean([7.825698, 7.835337, 7.822910, 7.828500, 7.814431]),
+    np.mean([7.811603, 7.822420, 7.715415, 7.787514, 7.774253]),
+]
+op5_speedup_24 = np.mean([7.753333, 7.816749])
+
+op5_gflops  = op5_gflops_4_20  + [op5_gflops_24 ]
+op5_speedup = op5_speedup_4_20 + [op5_speedup_24]
+
+# ── Op4: omp parallel for + simd ─────────────────────────────────────────────
+# 4-12 threads: Runs 1-5; 16-20 threads: Runs 1-5; 24 threads: Runs 1-2
+# Note: times for 16+ threads are anomalous (it scales very poorly).
+op4_gflops_4_12 = [
+    np.mean([4.78821,  4.716047, 4.78859, 4.7728,  4.81572]),  # 4
+    np.mean([3.61756,  3.609604, 3.60268, 3.61343, 3.60294]),  # 8
+    np.mean([2.66699,  2.708528, 2.6638,  2.64222, 2.65868]),  # 12
+]
+op4_gflops_16_20 = [
+    np.mean([0.316676, 0.297023, 0.298953, 0.301967, 0.295964]),  # 16
+    np.mean([0.205468, 0.248436, 0.194069, 0.190435, 0.216088]),  # 20
+]
+op4_gflops_24 = np.mean([0.148965, 0.151059])
+
+op4_speedup_4_12 = [
+    np.mean([1.070348, 1.108343, 1.072383, 1.060121, 1.072837]),
+    np.mean([0.808662, 0.848312, 0.806807, 0.802603, 0.802655]),
+    np.mean([0.596174, 0.636545, 0.596548, 0.586881, 0.592295]),
+]
+op4_speedup_16_20 = [
+    np.mean([0.070789, 0.069805, 0.066949, 0.067072, 0.065934]),
+    np.mean([0.045930, 0.058386, 0.043461, 0.042299, 0.048140]),
+]
+op4_speedup_24 = np.mean([0.033299, 0.035501])
+
+op4_gflops  = op4_gflops_4_12  + op4_gflops_16_20  + [op4_gflops_24 ]
+op4_speedup = op4_speedup_4_12 + op4_speedup_16_20 + [op4_speedup_24]
+
+# ─── GRAPH 9: GFLOPS - Part 2.2 ──────────────────────────────────────────
+fig, ax = plt.subplots(figsize=(9, 5))
+ax.plot(threads,     op3_gflops,  'o-',  color='tab:blue',   label='omp parallel for on i')
+ax.plot(threads,     op5_gflops,  's--', color='tab:green',  label='collapse(2) + atomic')
+ax.plot(threads,     op4_gflops,  '^-',  color='tab:red',    label='omp parallel for + simd')
+ax.annotate('* 24 threads: avg of 2 runs only',
+            xy=(0.01, 0.01), xycoords='axes fraction', fontsize=8, color='gray')
+ax.set_xlabel('Number of Threads')
+ax.set_ylabel('GFLOPS')
+ax.set_title('GFLOPS vs Thread Count — Version 2 (size=8192×8192)')
+ax.legend(fontsize=9)
+ax.grid(True, linestyle='--', alpha=0.5)
+plt.tight_layout()
+plt.savefig('graph_part2_gflops_scalability.png')
+plt.close()
+print("Saved graph_part2_gflops_scalability.png")
+
+# ─── GRAPH 10: Speedup - Part 2.2 ─────────────────────────────────────────
+fig, ax = plt.subplots(figsize=(9, 5))
+ax.plot(threads, op3_speedup,  'o-',  color='tab:blue',   label='omp parallel for on i')
+ax.plot(threads, op5_speedup,  's--', color='tab:green',  label='collapse(2) + atomic')
+ax.plot(threads, op4_speedup,  '^-',  color='tab:red',    label='omp parallel for + simd')
+ax.plot(threads, threads,      'k:',  label='Ideal Speedup')
+ax.annotate('* 24 threads: avg of 2 runs only',
+            xy=(0.01, 0.01), xycoords='axes fraction', fontsize=8, color='gray')
+ax.set_xlabel('Number of Threads')
+ax.set_ylabel('Speedup')
+ax.set_title('Speedup vs Thread Count — Version 2 (size=8192×8192)')
+ax.legend(fontsize=9)
+ax.grid(True, linestyle='--', alpha=0.5)
+plt.tight_layout()
+plt.savefig('graph_part2_speedup_scalability.png')
+plt.close()
+print("Saved graph_part2_speedup_scalability.png")
+
+print("\nPart 2.2 graphs successfully generated!")
