@@ -58,7 +58,7 @@ The overview graph summarizes the progression clearly: Simple is by far the slow
 a major improvement through better cache usage, and Block pushes performance further by maximizing
 data reuse within the cache hierarchy.
 
-## Part 2: Performance evaluation of a multi-core implementation
+## Part 2.1: Performance evaluation of a multi-core implementation
 
 ### Version 1: Parallel Simple Matrix Multiplication
 
@@ -84,3 +84,15 @@ TER EM ATENCAO: Version 1 - Incomplete Solution 2 (omp parallel + omp for on k) 
 
 #### Efficiency
 ![Efficiency Version 2](../src/graphs/graph_part2_efficiency_v2_line.png)
+
+## Part 2.2: Version 2 Scalability with Thread Count (8192×8192)
+
+> **Note:** Due to excessive execution times (2h+ per run), 24-thread measurements 
+> were only collected for Runs 1 and 2. All graphs use the average of available 
+> runs for each data point.
+
+### GFLOPS
+![GFLOPS Scalability](../src/graphs/graph_part2_gflops_scalability.png)
+
+### Speedup
+![Speedup Scalability](../src/graphs/graph_part2_speedup_scalability.png)
