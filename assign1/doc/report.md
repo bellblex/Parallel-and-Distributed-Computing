@@ -4,13 +4,13 @@
 
 ### Simple vs Line Matrix Multiplication (C++ and Java)
 
-The Line algorithm is significantly faster than the Simple algortithm across both languages.
+The Line algorithm turns out to be much faster than the Simple algorithm in both languages.
 For a 3072×3072 matrix, the Simple algorithm in C++ takes around 167 seconds while the Line
 algorithm takes only ~16 seconds, roughly a **10x speedup**.
 
 ![Execution Time Simple vs Line](../src/graphs/graph1_execution_time.png) 
 
-This difference is explained by **memory access patterns**. The Simple algorithm (i-j-k order)
+This difference comes down to how each algorithm accesses memory. The Simple algorithm (i-j-k order)
 accesses matrix B column by column, which is non-sequential in memory since matrices are stored
 row-major. This causes a very high number of L1 and L2 cache misses (nearly every access to B
 results in a cache miss). The Line algorithm (i-k-j order) instead accesses both B and C
@@ -54,8 +54,7 @@ so it would likely hurt performance.
 
 ![GFLOPS All](../src/graphs/graph8_gflops_all.png)
 
-The overview graph summarizes the progression clearly: Simple is by far the slowest, Line offers
-a major improvement through better cache usage, and Block pushes performance further by maximizing
+Looking at the overview graph, the difference between algorithms is pretty clear: Simple is by far the slowest, Line offers a major improvement through better cache usage, and Block pushes performance further by maximizing
 data reuse within the cache hierarchy.
 
 ## Part 2.1: Performance evaluation of a multi-core implementation
@@ -69,9 +68,10 @@ Two parallel implementations of the Simple matrix multiplication were analyzed, 
 This means each thread is responsible for a distinct set of rows of the result matrix C,
 with no shared mutable state between threads. This approach is **correct and efficient**:
 the work is evenly distributed, cache locality is preserved per thread, and no
-synchronization overhead is introduced. The speedup achieved is close to 4x with 4 threads,
-and efficiency stays above 1.0 in most cases, which is consistent with super-linear speedup
-due to better cache utilization per thread when the working set is smaller.
+synchronization overhead is introduced. The speedup achieved is close to 4x with 4 threads, and 
+efficiency stays above 1.0 in some cases. This is consistent with super-linear speedup: when the
+matrix is divided among threads, each thread's working set fits better in cache, reducing cache
+misses compared to the sequential execution and yielding proportionally higher performance gains.
 
 **Incomplete Solution 2** uses `#pragma omp parallel` to create a team of threads, but then
 applies `#pragma omp for` only to the innermost loop (k). This introduces a critical
@@ -81,7 +81,7 @@ the same (i, j) pair, producing **incorrect results**, as confirmed by the resul
 values, which differ from the expected output. Additionally, the parallelization of the
 innermost loop introduces significant synchronization overhead at each iteration of the
 outer loops, resulting in much lower GFLOPS and poor speedup compared to Solution 1.
-This implementation illustrates why careful placement of OpenMP directives is critical:
+This implementation shows that where one puts the OpenMP directives really matters, since
 parallelizing the wrong loop level can not only degrade performance but also compromise
 correctness.
 
@@ -91,7 +91,7 @@ the outermost loop (i) with `#pragma omp parallel for` is straightforward and co
 each thread operates on independent rows of C. The parallel Line implementation achieves
 higher GFLOPS than the parallel Simple implementation, which is consistent with the
 single-core results: the Line algorithm has better cache locality to begin with, and
-parallelism amplifies this advantage.
+parallelism makes this even more noticeable.
 
 #### GFLOPS
 ![GFLOPS Version 1](../src/graphs/graph_part2_gflops_v1_simple.png)
@@ -143,8 +143,8 @@ that negates the benefit of parallelizing across more iterations.
 > were only collected for Runs 1 and 2. All graphs use the average of available 
 > runs for each data point.
 
-Three variants of the parallel Line algorithm were evaluated for scalability using a fixed
-matrix size of 8192×8192 and varying the number of threads from 4 to 24.
+To test how well each variant scales, we ran all three with a fixed 8192x8192 matrix and varied 
+the number of threads from 4 to 24.
 
 **omp parallel for on i** scales well up to 16 threads, achieving a peak of approximately
 23 GFLOPS and a speedup of ~7x. Beyond 16 threads, performance degrades, at 20 and 24
@@ -158,8 +158,8 @@ fraction of the workload becomes the bottleneck as more threads are added.
 dramatically from 8 threads onwards, reaching near-zero GFLOPS at 16+ threads. This
 anomalous behaviour is caused by the conflict between thread-level parallelism and SIMD
 vectorization: as more threads compete for SIMD execution units, contention increases
-and performance collapses. The speedup values falling well below 1.0 confirm that this
-combination is harmful in this context. This variant is clearly not suitable for
+and performance collapses. Speedup values well below 1.0 make it clear this combination 
+just doesn't work well here. This variant is clearly not suitable for
 multi-threaded scaling.
 
 **omp parallel for + collapse(2) + atomic** shows a different scaling pattern: GFLOPS
@@ -178,11 +178,11 @@ of the test machine.
 
 ## Conclusions
 
-Across both parts of this project, the results consistently demonstrate the importance
-of memory access patterns and parallelization strategy in achieving high performance.
+Overall, both parts of the project show the importance of memory access patterns and 
+parallelization strategy in achieving high performance.
 
 In Part 1, the transition from the Simple to the Line algorithm yielded a ~10x speedup
-on a single core, driven entirely by improved cache locality. The Block algorithm pushed
+on a single core, just by accessing memory in a smarter way. The Block algorithm pushed
 performance further by maximizing data reuse within the L1/L2 cache hierarchy, with block
 size 512 offering the best balance for the target hardware.
 
@@ -190,10 +190,10 @@ In Part 2, parallelization with OpenMP provided significant additional speedups,
 results also highlight the pitfalls of incorrect parallel implementations. Incomplete
 Solution 2 illustrates how a race condition can silently corrupt results while still
 appearing to run. The SIMD experiments show that combining vectorization with thread
-parallelism requires careful design, as the two mechanisms can interfere destructively.
-The scalability analysis confirms that performance gains plateau beyond the number of
-physical cores, consistent with Amdahl's Law and hardware resource contention.
+parallelism requires careful design, as the two can actually get in each other's way.
+The scalability tests also show that adding more threads stops helping once you go
+past the number of physical cores, which lines up with what Amdahl's Law predicts.
 
 Overall, the best performance was achieved by combining the Line algorithm's cache-friendly
 access pattern with straightforward outer-loop parallelization (`#pragma omp parallel for`
-on the i loop), which is both correct, efficient, and scales well up to the hardware limit.
+on the i loop), which is correct, fast, and scales well until it hits the hardware limit.
