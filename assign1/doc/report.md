@@ -1,5 +1,9 @@
 ## Results and Analysis
 
+All experiments were run on a machine equipped with an Intel Core i7-13620H (13th Gen),
+featuring 10 physical cores and 16 logical threads, clocked up to 4.9 GHz. The cache
+hierarchy consists of 41.6 KB L1d per core, 9.5 MB L2, and 24 MB shared L3.
+
 ## Part 1: Performance evaluation of a single core
 
 ### Simple vs Line Matrix Multiplication (C++ and Java)
