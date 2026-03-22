@@ -31,7 +31,7 @@ and share the same memory access paradigm. The GFLOPS comparison confirms this:
 
 The Block algorithm further improves on the Line algorithm by dividing the matrices into smaller
 submatrices (blocks) that fit better into cache. For large matrices (4096+), it achieves around
-**4.5–4.7 GFLOPS** compared to ~3.3 GFLOPS for the Line algorithm — roughly a **35–40% improvement**.
+**4.5–4.7 GFLOPS** compared to ~3.3 GFLOPS for the Line algorithm, roughly a **35–40% improvement**.
 
 ![GFLOPS Line vs Block](../src/graphs/graph7_gflops_line_block.png)
 
@@ -70,14 +70,14 @@ This means each thread is responsible for a distinct set of rows of the result m
 with no shared mutable state between threads. This approach is **correct and efficient**:
 the work is evenly distributed, cache locality is preserved per thread, and no
 synchronization overhead is introduced. The speedup achieved is close to 4x with 4 threads,
-and efficiency stays above 1.0 in most cases — which is consistent with super-linear speedup
+and efficiency stays above 1.0 in most cases, which is consistent with super-linear speedup
 due to better cache utilization per thread when the working set is smaller.
 
 **Incomplete Solution 2** uses `#pragma omp parallel` to create a team of threads, but then
 applies `#pragma omp for` only to the innermost loop (k). This introduces a critical
 **race condition**: the variable `temp` is declared outside the parallel region and is
 shared between all threads. Multiple threads simultaneously read and write to `temp` for
-the same (i, j) pair, producing **incorrect results** — as confirmed by the result matrix
+the same (i, j) pair, producing **incorrect results**, as confirmed by the result matrix
 values, which differ from the expected output. Additionally, the parallelization of the
 innermost loop introduces significant synchronization overhead at each iteration of the
 outer loops, resulting in much lower GFLOPS and poor speedup compared to Solution 1.
@@ -87,7 +87,7 @@ correctness.
 
 The same analysis was applied to **Version 2 (Line algorithm)**. Since the Line algorithm
 uses an i-k-j loop order and accumulates directly into the result matrix C, parallelizing
-the outermost loop (i) with `#pragma omp parallel for` is straightforward and correct —
+the outermost loop (i) with `#pragma omp parallel for` is straightforward and correct, 
 each thread operates on independent rows of C. The parallel Line implementation achieves
 higher GFLOPS than the parallel Simple implementation, which is consistent with the
 single-core results: the Line algorithm has better cache locality to begin with, and
@@ -117,7 +117,7 @@ Multiple Data) vectorization. However, in this implementation the two mechanisms
 with each other: the SIMD directive applies to the innermost loop (j), while thread
 parallelism is applied at a higher level. The result is significantly worse performance
 than even the sequential version, with speedup values well below 1.0. This shows that
-combining OpenMP threading and SIMD vectorization requires careful consideration — when
+combining OpenMP threading and SIMD vectorization requires careful consideration, when
 applied incorrectly, the overhead introduced outweighs any potential benefit.
 
 **omp parallel for collapse(2) + atomic** flattens the two outermost loops (i and k) into
@@ -147,11 +147,11 @@ Three variants of the parallel Line algorithm were evaluated for scalability usi
 matrix size of 8192×8192 and varying the number of threads from 4 to 24.
 
 **omp parallel for on i** scales well up to 16 threads, achieving a peak of approximately
-23 GFLOPS and a speedup of ~7x. Beyond 16 threads, performance degrades — at 20 and 24
+23 GFLOPS and a speedup of ~7x. Beyond 16 threads, performance degrades, at 20 and 24
 threads, GFLOPS drop to ~20 and ~19 respectively. This is expected: the test machine has
 16 physical cores, so threads beyond 16 must share cores, introducing context-switching
 overhead and reducing the benefit of additional parallelism. The efficiency drops
-consistently with more threads, which is consistent with Amdahl's Law — the sequential
+consistently with more threads, which is consistent with Amdahl's Law, the sequential
 fraction of the workload becomes the bottleneck as more threads are added.
 
 **omp parallel for + simd** performs well with 4 threads (~4.8 GFLOPS) but degrades
