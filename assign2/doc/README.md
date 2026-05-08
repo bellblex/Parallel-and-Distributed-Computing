@@ -4,7 +4,10 @@ compile Client and Server:
 -> javac Client.java
 
 -> cd assign2/src/server
--> javac Server.java ClientHandler.java
+-> javac Server.java ClientHandler.java Room.java RoomManager.java
 
-to run(on src/server)
+to run
+(on src/server)
 -> java Server 8080
+(on src/client)
+-> java Client localhost 8080

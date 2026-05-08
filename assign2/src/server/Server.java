@@ -6,6 +6,8 @@ public class Server {
     private ServerSocket serverSocket;
     private final int port;
 
+    private final RoomManager roomManager = new RoomManager();
+
     public Server(int port) {
         this.port = port;
     }
@@ -19,7 +21,7 @@ public class Server {
 
             while (true) {
                 Socket socket = serverSocket.accept();
-                Thread.ofVirtual().start(new ClientHandler(socket));
+                Thread.ofVirtual().start(new ClientHandler(socket,roomManager));
             }
 
         } catch (IOException ex) {
@@ -33,4 +35,5 @@ public class Server {
         new Server(port).run();
         
         // TO DO: libertar o port 
+    }
 }

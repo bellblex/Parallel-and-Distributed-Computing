@@ -10,35 +10,8 @@ public class Client {
         //Socket abstracts the TCP socket used for data exchange
         Socket socket = new Socket(hostname, port);
         BufferedReader serverIn  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        PrintWriter    serverOut = new PrintWriter(socket.getOutputStream(), true);
-        BufferedReader stdin     = new BufferedReader(new InputStreamReader(System.in));
-
-        //autenticacao do user
-        System.out.print("Username: ");
-        String username = stdin.readLine();
-        System.out.print("Password: ");
-        String password = stdin.readLine();
-
-        serverOut.println("AUTH " + username + " " + password);
-        String response = serverIn.readLine();
-
-        if (response.startsWith("ERROR")) {
-            System.out.println("Login failed: " + response);
-            socket.close();
-            return;
-        }
-
-        String token = response.substring(3); 
-        System.out.println("Logged in!");
-
-        //apos autencicacao mostra a lista dos chat rooms disponiveis e/ou cria o ai chat room
-
-        // serverOut.println("LIST");
-        // String rooms = serverIn.readLine(); 
-        // System.out.println("Available rooms: " + rooms.substring(6));
-        // System.out.print("Enter room name: ");
-        // String roomName = stdin.readLine();
-        // serverOut.println("JOIN " + roomName);
+        PrintWriter serverOut = new PrintWriter(socket.getOutputStream(), true);
+        BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
 
         Thread.ofVirtual().start(() -> {
             try {
@@ -51,19 +24,11 @@ public class Client {
             }
         });
 
-        // String line;
-        // while ((line = stdin.readLine()) != null) {
-        //     if (line.startsWith("/join ")) {
-        //         serverOut.println("JOIN " + line.substring(6));
-        //     } else if (line.equals("/list")) {
-        //         serverOut.println("LIST");
-        //     } else if (line.equals("/quit")) {
-        //         break;
-        //     } else {
-        //         serverOut.println("MSG " + line);
-        //     }
-        // }
-
+        String line;
+        while ((line = stdin.readLine()) != null) {
+            serverOut.println(line);
+        }
+        
         socket.close();
     }
 }
