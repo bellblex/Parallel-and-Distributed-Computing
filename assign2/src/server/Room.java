@@ -14,14 +14,19 @@ public class Room{
         return name;
     }
 
-    public void join(ClientHandler client){
+    public void join(ClientHandler client) {
+        String msg = "[" + client.getUsername() + " entered the room]";
+        history.add(msg);
+        for (ClientHandler member : members) {
+            member.send(msg);
+        }
         members.add(client);
-        broadcast("[" + client.getUsername()+ " entered the room]");
+        sendHistory(client);
     }
 
-    public void leave(ClientHandler client){
-        members.remove(client);
-        broadcast("[" + client.getUsername()+ " left the room]");
+    public void leave(ClientHandler client) {
+    members.remove(client);
+    broadcast("[" + client.getUsername() + " left the room]");
     }
 
     public void broadcast(String message) {
