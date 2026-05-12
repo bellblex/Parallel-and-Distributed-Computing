@@ -1,6 +1,12 @@
 # CPD Chat — Distributed Systems Assignment 2025/2026
 
 ## How to compile
+from assign 2 
+javac -d out $(find src -name "*.java")
+
+java -cp out server.Server 12345
+
+java -cp out client.Client localhost 12345
 
 **Server** (from `assign2/src/server`):
 ```

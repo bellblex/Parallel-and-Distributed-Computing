@@ -1,3 +1,4 @@
+package server;
 import java.io.*;
 import java.net.*;
 import java.security.*;
@@ -10,7 +11,7 @@ public class Server {
     private final int port;
     private final String keystorePath;
     private final RoomManager roomManager = new RoomManager();
-    private final UserManager userManager = new UserManager("users.txt");
+    private final UserManager userManager = new UserManager("data/users.txt");
 
     public Server(int port, String keystorePath) {
         this.port = port;
@@ -61,10 +62,10 @@ public class Server {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 1) {
-            System.err.println("Usage: java Server <port> [keystore.jks]");
+            System.err.println("Usage: java -cp out server.Server <port> [keystore.p12]");
             return;
         }
-        String keystore = args.length > 1 ? args[1] : "server.keystore"; // generated in src/server/
+        String keystore = args.length > 1 ? args[1] : "ssl/server.p12";
         new Server(Integer.parseInt(args[0]), keystore).run();
     }
 }

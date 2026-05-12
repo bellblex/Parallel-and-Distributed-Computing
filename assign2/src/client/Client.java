@@ -1,3 +1,5 @@
+package client;
+
 import java.io.*;
 import java.net.*;
 import java.security.*;
@@ -18,10 +20,10 @@ public class Client {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
-            System.err.println("Usage: java Client <host> <port> [truststore.jks]");
+            System.err.println("Usage: java -cp out client.Client <host> <port> [truststore.p12]");
             return;
         }
-        String truststore = args.length > 2 ? args[2] : "../server/server.keystore";
+        String truststore = args.length > 2 ? args[2] : "ssl/server.keystore";
         Socket socket = createTLSSocket(args[0], Integer.parseInt(args[1]), truststore);
         BufferedReader serverIn  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         PrintWriter   serverOut  = new PrintWriter(socket.getOutputStream(), true);
