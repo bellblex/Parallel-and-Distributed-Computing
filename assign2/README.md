@@ -78,7 +78,7 @@ ssl/server.keystore
 You may also provide the keystore path explicitly:
 
 ```bash
-java -cp out server.Server 12345 ssl/server.keystore
+java -cp out server.Server 12345 ssl/server.p12
 ```
 
 On first run, if the keystore does not exist, the server generates a self-signed TLS certificate automatically using `keytool`.
@@ -100,7 +100,7 @@ ssl/server.keystore
 You may also provide the truststore path explicitly:
 
 ```bash
-java -cp out client.Client localhost 12345 ssl/server.keystore
+java -cp out client.Client localhost 12345 ssl/server.p12
 ```
 ---
 

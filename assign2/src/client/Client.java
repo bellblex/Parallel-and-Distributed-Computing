@@ -23,7 +23,7 @@ public class Client {
             System.err.println("Usage: java -cp out client.Client <host> <port> [truststore.p12]");
             return;
         }
-        String truststore = args.length > 2 ? args[2] : "ssl/server.keystore";
+        String truststore = args.length > 2 ? args[2] : "ssl/server.p12";
         Socket socket = createTLSSocket(args[0], Integer.parseInt(args[1]), truststore);
         BufferedReader serverIn  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         PrintWriter   serverOut  = new PrintWriter(socket.getOutputStream(), true);
