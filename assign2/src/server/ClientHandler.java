@@ -16,8 +16,6 @@ public class ClientHandler implements Runnable {
     private Room currentRoom;
     private PrintWriter out;
 
-    // Outgoing queue: other threads enqueue messages here.
-    // Only the writer thread writes to the socket.
     private final MessageQueue outgoing = new MessageQueue();
     private volatile boolean running = true;
     private volatile boolean gracefulQuit = false;

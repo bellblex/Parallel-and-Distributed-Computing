@@ -13,9 +13,7 @@ public class Client {
 
     private static final char[] KS_PASSWORD = "chatapp".toCharArray();
 
-    // Shared between the main (input) thread and the server-listener thread.
     private static final Object ioLock = new Object();
-    // What the user has typed so far (reprinted after incoming messages).
     private static volatile String inputBuf = "";
 
     public static void main(String[] args) throws Exception {
@@ -30,12 +28,10 @@ public class Client {
 
         Runtime.getRuntime().addShutdownHook(new Thread(Client::restoreTerminal));
 
-        // Before chat mode, messages are queued for the main thread to handle.
-        // After chat mode begins, they are printed directly with line management.
         AtomicBoolean inChat = new AtomicBoolean(false);
         MessageQueue msgQueue = new MessageQueue();
 
-        // Server-listener virtual thread
+        // server-listener virtual thread
         Thread.ofVirtual().start(() -> {
             try {
                 String line;
@@ -171,14 +167,14 @@ public class Client {
         return null;
     }
 
-    // Room selection
+    // room selection
 
     private static void doRoomSelection(PrintWriter serverOut, MessageQueue queue)
             throws Exception {
         BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
 
         while (true) {
-            // Block until the server sends at least one message
+            // block until the server sends at least one message
             String first = queue.take();
             if ("CHAT_READY".equals(first)) return;
             System.out.println(first);
@@ -249,7 +245,6 @@ public class Client {
     // helpers
 
     //password -> echoing '*' for each char
-
     private static char[] readMasked(String prompt) {
         System.out.print(prompt);
         System.out.flush();
@@ -324,7 +319,6 @@ public class Client {
             .waitFor();
     }
 
-    // Custom queue using ReentrantLock + Condition instead of LinkedBlockingQueue.
     private static class MessageQueue {
         private final LinkedList<String> queue = new LinkedList<>();
         private final ReentrantLock lock = new ReentrantLock();
@@ -350,7 +344,7 @@ public class Client {
             }
         }
 
-        // Returns null if nothing arrives within timeoutMillis.
+        // returns null if nothing arrives within timeoutMillis
         String poll(long timeoutMillis) throws InterruptedException {
             lock.lock();
             try {
