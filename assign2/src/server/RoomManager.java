@@ -2,10 +2,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.*;
 
 public class RoomManager {
-
     private final Map<String, Room> rooms = new HashMap<>();
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
 
     public RoomManager() {
         rooms.put("General", new Room("General"));
@@ -13,14 +14,29 @@ public class RoomManager {
     }
 
     public Room getOrCreate(String name) {
-        return rooms.computeIfAbsent(name, Room::new);
+        lock.writeLock().lock();
+        try {
+            return rooms.computeIfAbsent(name, Room::new);
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
     public List<String> listNames() {
-        return new ArrayList<>(rooms.keySet());
+        lock.readLock().lock();
+        try {
+            return new ArrayList<>(rooms.keySet());
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     public boolean exists(String name) {
-        return rooms.containsKey(name);
+        lock.readLock().lock();
+        try {
+            return rooms.containsKey(name);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 }

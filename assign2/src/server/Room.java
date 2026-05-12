@@ -1,45 +1,66 @@
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.*;
 
-public class Room{
+public class Room {
+
+    private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("HH:mm");
     private final String name;
     private final List<ClientHandler> members = new ArrayList<>();
     private final List<String> history = new ArrayList<>();
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
 
-    public Room(String name){
+    public Room(String name) {
         this.name = name;
-    } 
+    }
 
-    public String getName(){
-        return name;
+    public String getName() { 
+        return name; 
     }
 
     public void join(ClientHandler client) {
-        String msg = "[" + client.getUsername() + " entered the room]";
-        history.add(msg);
-        for (ClientHandler member : members) {
-            member.send(msg);
+        String msg = "[" + ts() + "] [" + client.getUsername() + " entered the room]";
+        lock.writeLock().lock();
+        try {
+            history.add(msg);
+            for (ClientHandler m : members) m.send(msg);
+            members.add(client);
+            for (String h : history) client.send(h);
+        } finally {
+            lock.writeLock().unlock();
         }
-        members.add(client);
-        sendHistory(client);
     }
 
     public void leave(ClientHandler client) {
-    members.remove(client);
-    broadcast("[" + client.getUsername() + " left the room]");
+        String msg = "[" + ts() + "] [" + client.getUsername() + " left the room]";
+        List<ClientHandler> snapshot;
+        lock.writeLock().lock();
+        try {
+            members.remove(client);
+            history.add(msg);
+            snapshot = new ArrayList<>(members);
+        } finally {
+            lock.writeLock().unlock();
+        }
+        for (ClientHandler m : snapshot) m.send(msg);
     }
 
     public void broadcast(String message) {
-        history.add(message);
-        for (ClientHandler member : members) {
-            member.send(message);
+        String stamped = "[" + ts() + "] " + message;
+        List<ClientHandler> snapshot;
+        lock.writeLock().lock();
+        try {
+            history.add(stamped);
+            snapshot = new ArrayList<>(members);
+        } finally {
+            lock.writeLock().unlock();
         }
+        for (ClientHandler m : snapshot) m.send(stamped);
     }
 
-    public void sendHistory(ClientHandler client) {
-        for (String msg : history) {
-            client.send(msg);
-        }
+    private static String ts() {
+        return LocalTime.now().format(TS);
     }
-
 }

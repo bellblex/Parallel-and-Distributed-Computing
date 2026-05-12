@@ -29,15 +29,11 @@ public class ClientHandler implements Runnable {
 
             // Authentication
             username = authenticate(in, out);
-            if (username == null) return; 
+            if (username == null) return;
 
             // Room choice
             while (currentRoom == null) {
-                out.println("Available rooms:");
-                for (String name : roomManager.listNames()) {
-                    out.println("  - " + name);
-                }
-                out.println("Enter room name (or a new name to create): ");
+                handleList();
 
                 String roomName = in.readLine();
                 if (roomName == null) return;
@@ -46,7 +42,6 @@ public class ClientHandler implements Runnable {
                 if (roomManager.exists(roomName)) {
                     currentRoom = roomManager.getOrCreate(roomName);
                     currentRoom.join(this);
-                    currentRoom.sendHistory(this);
                 } else {
                     out.println("Room '" + roomName + "' does not exist. Create it? (Y/N)");
                     String answer = in.readLine();
@@ -61,8 +56,10 @@ public class ClientHandler implements Runnable {
                 }
             }
 
+            // Signal client that chat phase starts
+            out.println("CHAT_READY");
+
             // Chat
-            out.println("Commands: <message> | QUIT");
             String line;
             while ((line = in.readLine()) != null) {
                 if (line.equals("QUIT")) break;
@@ -76,14 +73,6 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    /**
-     * Protocolo:
-     *   client sends:  LOGIN <user> <pass>
-     *                   REGISTER <user> <pass>
-     *                   TOKEN <token>
-     *   server responds: AUTH_OK <token>
-     *                      AUTH_FAIL <motivo>
-     */
     private String authenticate(BufferedReader in, PrintWriter out) throws IOException {
         out.println("AUTH_REQUIRED — send: LOGIN <user> <pass> | REGISTER <user> <pass> | TOKEN <token>");
 
@@ -119,7 +108,7 @@ public class ClientHandler implements Runnable {
                     if (parts.length < 2) { out.println("AUTH_FAIL missing token"); continue; }
                     String user = userManager.validateToken(parts[1]);
                     if (user != null) {
-                        token = parts[1]; 
+                        token = parts[1];
                         out.println("AUTH_OK " + token);
                         return user;
                     } else {
@@ -139,6 +128,19 @@ public class ClientHandler implements Runnable {
         currentRoom.broadcast(username + ": " + text);
     }
 
-    public void send(String message) { out.println(message); }
-    public String getUsername() { return username; }
+    private void handleList() {
+        out.println("Available rooms:");
+        for (String name : roomManager.listNames()) {
+            out.println("  - " + name);
+        }
+        out.println("Enter room name (or a new name to create):");
+    }
+
+    public synchronized void send(String message) {
+        if (out != null) out.println(message);
+    }
+
+    public String getUsername() { 
+        return username; 
+    }
 }
