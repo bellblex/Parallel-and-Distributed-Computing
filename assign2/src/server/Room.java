@@ -24,14 +24,26 @@ public class Room {
 
     public void join(ClientHandler client) {
         String msg = "[" + ts() + "] [" + client.getUsername() + " entered the room]";
+
+        List<ClientHandler> existingMembers;
+        List<String> historySnapshot;
+
         lock.writeLock().lock();
         try {
             history.add(msg);
-            for (ClientHandler m : members) m.send(msg);
+            existingMembers = new ArrayList<>(members);
             members.add(client);
-            for (String h : history) client.send(h);
+            historySnapshot = new ArrayList<>(history);
         } finally {
             lock.writeLock().unlock();
+        }
+
+        for (ClientHandler m : existingMembers) {
+            m.send(msg);
+        }
+
+        for (String h : historySnapshot) {
+            client.send(h);
         }
     }
 
