@@ -18,6 +18,7 @@ javac Client.java
 ```
 java Server 8080
 ```
+On first run the server automatically generates the TLS certificate (`server.keystore`). No manual setup required.
 
 **Connect a client** (from `assign2/src/client`):
 ```

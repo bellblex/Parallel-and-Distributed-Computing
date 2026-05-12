@@ -1,24 +1,28 @@
 import java.io.*;
 import java.net.*;
+import java.security.*;
 import java.util.Arrays;
-import java.util.concurrent.*;
+import java.util.LinkedList;
 import java.util.concurrent.atomic.*;
+import java.util.concurrent.locks.*;
+import javax.net.ssl.*;
 
 public class Client {
 
-    // shared between the main thread and the server-listener thread
+    private static final char[] KS_PASSWORD = "chatapp".toCharArray();
+
+    // Shared between the main (input) thread and the server-listener thread.
     private static final Object ioLock = new Object();
-    // What the user has typed so far (reprinted after incoming messages)
+    // What the user has typed so far (reprinted after incoming messages).
     private static volatile String inputBuf = "";
 
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
-            System.err.println("Usage: java Client <host> <port>");
+            System.err.println("Usage: java Client <host> <port> [truststore.jks]");
             return;
         }
-        
-        //Socket abstracts the TCP socket used for data exchan
-        Socket socket = new Socket(args[0], Integer.parseInt(args[1]));
+        String truststore = args.length > 2 ? args[2] : "../server/server.keystore";
+        Socket socket = createTLSSocket(args[0], Integer.parseInt(args[1]), truststore);
         BufferedReader serverIn  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         PrintWriter   serverOut  = new PrintWriter(socket.getOutputStream(), true);
 
@@ -27,7 +31,7 @@ public class Client {
         // Before chat mode, messages are queued for the main thread to handle.
         // After chat mode begins, they are printed directly with line management.
         AtomicBoolean inChat = new AtomicBoolean(false);
-        BlockingQueue<String> msgQueue = new LinkedBlockingQueue<>();
+        MessageQueue msgQueue = new MessageQueue();
 
         // Server-listener virtual thread
         Thread.ofVirtual().start(() -> {
@@ -43,11 +47,7 @@ public class Client {
                             System.out.flush();
                         }
                     } else {
-                        try {
-                            msgQueue.put(line);
-                        } catch (InterruptedException ie) {
-                            Thread.currentThread().interrupt();
-                        }
+                        msgQueue.put(line);
                     }
                 }
             } catch (IOException e) {
@@ -83,7 +83,7 @@ public class Client {
 
     // authentication 
 
-    private static String doAuth(PrintWriter serverOut, BlockingQueue<String> queue)
+    private static String doAuth(PrintWriter serverOut, MessageQueue queue)
             throws Exception {
         BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
 
@@ -171,7 +171,7 @@ public class Client {
 
     // Room selection
 
-    private static void doRoomSelection(PrintWriter serverOut, BlockingQueue<String> queue)
+    private static void doRoomSelection(PrintWriter serverOut, MessageQueue queue)
             throws Exception {
         BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
 
@@ -182,7 +182,7 @@ public class Client {
             System.out.println(first);
 
             String msg;
-            while ((msg = queue.poll(400, TimeUnit.MILLISECONDS)) != null) {
+            while ((msg = queue.poll(400)) != null) {
                 if ("CHAT_READY".equals(msg)) return;
                 System.out.println(msg);
             }
@@ -295,6 +295,18 @@ public class Client {
         return null;
     }
 
+    private static Socket createTLSSocket(String host, int port, String truststorePath) throws Exception {
+        KeyStore ts = KeyStore.getInstance("PKCS12");
+        try (FileInputStream fis = new FileInputStream(truststorePath)) {
+            ts.load(fis, KS_PASSWORD);
+        }
+        TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        tmf.init(ts);
+        SSLContext ctx = SSLContext.getInstance("TLS");
+        ctx.init(null, tmf.getTrustManagers(), null);
+        return ctx.getSocketFactory().createSocket(host, port);
+    }
+
     private static void setRawMode() {
         try { stty("-echo -icanon min 1 time 0"); } catch (Exception ignored) {}
     }
@@ -308,5 +320,47 @@ public class Client {
             .redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()
             .waitFor();
+    }
+
+    // Custom queue using ReentrantLock + Condition instead of LinkedBlockingQueue.
+    private static class MessageQueue {
+        private final LinkedList<String> queue = new LinkedList<>();
+        private final ReentrantLock lock = new ReentrantLock();
+        private final Condition notEmpty = lock.newCondition();
+
+        void put(String msg) {
+            lock.lock();
+            try {
+                queue.add(msg);
+                notEmpty.signal();
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        String take() throws InterruptedException {
+            lock.lock();
+            try {
+                while (queue.isEmpty()) notEmpty.await();
+                return queue.poll();
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        // Returns null if nothing arrives within timeoutMillis.
+        String poll(long timeoutMillis) throws InterruptedException {
+            lock.lock();
+            try {
+                long nanos = timeoutMillis * 1_000_000L;
+                while (queue.isEmpty()) {
+                    if (nanos <= 0) return null;
+                    nanos = notEmpty.awaitNanos(nanos);
+                }
+                return queue.poll();
+            } finally {
+                lock.unlock();
+            }
+        }
     }
 }
