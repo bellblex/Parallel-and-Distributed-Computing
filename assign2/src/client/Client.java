@@ -19,6 +19,10 @@ public class Client {
     private static final int CHAT_QUIT         = 0;
     private static final int CHAT_LEFT         = 1; 
     private static final int CHAT_DISCONNECTED = 2; 
+    private static final int RECONNECT_DELAY_MS = 2_000;
+
+    private static final String DISCONNECT_LOST     = "CONNECTION_LOST";
+    private static final String DISCONNECT_REPLACED = "SESSION_REPLACED";
 
     private record AuthResult(String username, String token) {}
 
@@ -43,8 +47,8 @@ public class Client {
             try {
                 socket = createTLSSocket(host, port, truststore);
             } catch (Exception e) {
-                System.out.println("[Cannot connect to server: " + e.getMessage() + ". Retrying in 3s...]");
-                Thread.sleep(3000);
+                System.out.println("[Not connected to server: " + e.getMessage() + ". Retrying in 2s...]");
+                Thread.sleep(RECONNECT_DELAY_MS);
                 continue;
             }
 
@@ -53,12 +57,26 @@ public class Client {
 
             AtomicBoolean inChat      = new AtomicBoolean(false);
             AtomicBoolean disconnected = new AtomicBoolean(false);
+            AtomicReference<String> disconnectReason = new AtomicReference<>(DISCONNECT_LOST);
             MessageQueue  msgQueue    = new MessageQueue();
 
             Thread.ofVirtual().start(() -> {
                 try {
                     String line;
                     while ((line = serverIn.readLine()) != null) {
+                        if ("SESSION_REPLACED".equals(line)) {
+                            disconnectReason.set(DISCONNECT_REPLACED);
+                            if (inChat.get()) {
+                                synchronized (ioLock) {
+                                    System.out.print("\r\033[2K");
+                                    System.out.println("[Session replaced by another connection. Reconnecting...]");
+                                    System.out.flush();
+                                }
+                            } else {
+                                msgQueue.put("__SESSION_REPLACED__");
+                            }
+                            break;
+                        }
                         if (inChat.get()) {
                             synchronized (ioLock) {
                                 System.out.print("\r\033[2K");
@@ -73,21 +91,14 @@ public class Client {
                 } catch (IOException ignored) {}
 
                 disconnected.set(true);
-                if (inChat.get()) {
-                    synchronized (ioLock) {
-                        System.out.print("\r\033[2K");
-                        System.out.println("[Connection lost. Press Enter to reconnect.]");
-                        System.out.flush();
-                    }
-                }
                 msgQueue.put("__DISCONNECTED__");
             });
 
             //Authenticate
             String banner = msgQueue.take();
-            if ("__DISCONNECTED__".equals(banner)) {
+            if ("__DISCONNECTED__".equals(banner) || "__SESSION_REPLACED__".equals(banner)) {
                 try { socket.close(); } catch (IOException ignored) {}
-                Thread.sleep(2000);
+                Thread.sleep(RECONNECT_DELAY_MS);
                 continue reconnectLoop;
             }
 
@@ -95,9 +106,9 @@ public class Client {
 
                 serverOut.println("TOKEN " + savedToken);
                 String resp = msgQueue.take();
-                if ("__DISCONNECTED__".equals(resp)) {
+                if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) {
                     try { socket.close(); } catch (IOException ignored) {}
-                    Thread.sleep(2000);
+                    Thread.sleep(RECONNECT_DELAY_MS);
                     continue reconnectLoop;
                 }
                 if (!resp.startsWith("AUTH_OK")) {
@@ -142,8 +153,12 @@ public class Client {
             }
 
             try { socket.close(); } catch (IOException ignored) {}
-            System.out.println("[Reconnecting in 2s...]");
-            Thread.sleep(2000);
+            if (DISCONNECT_REPLACED.equals(disconnectReason.get())) {
+                System.out.println("[Session replaced by another connection. Reconnecting in 2s...]");
+            } else {
+                System.out.println("[Connection lost. Reconnecting in 2s...]");
+            }
+            Thread.sleep(RECONNECT_DELAY_MS);
         }
 
         restoreTerminal();
@@ -174,7 +189,7 @@ public class Client {
                     serverOut.println("LOGIN " + user + " " + new String(pass));
                     Arrays.fill(pass, '\0');
                     String resp = queue.take();
-                    if ("__DISCONNECTED__".equals(resp)) return null;
+                    if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) return null;
                     if (resp.startsWith("AUTH_OK")) {
                         String token = resp.split(" ", 2)[1].trim();
                         System.out.println("  Welcome, " + user + "!");
@@ -201,7 +216,7 @@ public class Client {
                     serverOut.println("REGISTER " + user + " " + new String(pass1));
                     Arrays.fill(pass1, '\0'); Arrays.fill(pass2, '\0');
                     String resp = queue.take();
-                    if ("__DISCONNECTED__".equals(resp)) return null;
+                    if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) return null;
                     if (resp.startsWith("AUTH_OK")) {
                         String token = resp.split(" ", 2)[1].trim();
                         System.out.println("  Registered and logged in as " + user + "!");
@@ -228,6 +243,7 @@ public class Client {
             while ((msg = queue.poll(100)) != null) {
                 if ("CHAT_READY".equals(msg))       return true;
                 if ("__DISCONNECTED__".equals(msg)) return false;
+                if ("__SESSION_REPLACED__".equals(msg)) return false;
                 System.out.println(msg);
                 promptShown = false;
             }

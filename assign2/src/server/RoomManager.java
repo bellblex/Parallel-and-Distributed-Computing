@@ -24,6 +24,18 @@ public class RoomManager {
         }
     }
 
+    public Room createIfAbsent(String name) {
+        lock.writeLock().lock();
+        try {
+            if (rooms.containsKey(name)) return null;
+            Room room = new Room(name);
+            rooms.put(name, room);
+            return room;
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
     public List<String> listNames() {
         lock.readLock().lock();
         try {

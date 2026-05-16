@@ -7,6 +7,8 @@ import java.util.concurrent.locks.*;
 
 public class ClientHandler implements Runnable {
 
+    private static final int MAX_OUTGOING_MESSAGES = 256;
+
     private final Socket socket;
     private final RoomManager roomManager;
     private final UserManager userManager;
@@ -85,10 +87,10 @@ public class ClientHandler implements Runnable {
                         } else if (cmd.startsWith("/create ")) {
                             String name = cmd.substring(8).trim();
                             if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
-                            if (roomManager.exists(name)) {
+                            currentRoom = roomManager.createIfAbsent(name);
+                            if (currentRoom == null) {
                                 send("Room '" + name + "' already exists. Use /join <room> to join it.");
                             } else {
-                                currentRoom = roomManager.getOrCreate(name);
                                 send("Room '" + name + "' created!");
                                 currentRoom.join(this);
                                 userManager.updateCurrentRoom(token, this, currentRoom.getName());
@@ -179,6 +181,11 @@ public class ClientHandler implements Runnable {
 
     private void detachForReconnect() {
         replacedByReconnect = true;
+        PrintWriter writer = out;
+        if (writer != null) {
+            writer.println("SESSION_REPLACED");
+            writer.flush();
+        }
         running = false;
         outgoing.put("__CLOSE__");
         try { socket.close(); } catch (IOException ignored) {}
@@ -259,7 +266,13 @@ public class ClientHandler implements Runnable {
 
         void put(String msg) {
             lock.lock();
-            try { queue.addLast(msg); notEmpty.signal(); }
+            try {
+                if (queue.size() >= MAX_OUTGOING_MESSAGES) {
+                    queue.removeFirst();
+                }
+                queue.addLast(msg);
+                notEmpty.signal();
+            }
             finally { lock.unlock(); }
         }
 

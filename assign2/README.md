@@ -54,25 +54,18 @@ After starting a client, register or log in. Passwords must have at least 8 char
 
 Commands before joining a room:
 
-```text
-/join General
-/join Random
-/create MyRoom
-QUIT
-```
+- `/join RoomName` you join an existing room.
+- `/create MyRoom` if the name of the room is unique, you create a new room.
+- `QUIT`
+
 
 Commands while inside a room:
 
-```text
-/leave
-QUIT
-```
+- Typing normal text while inside a room sends a message to everyone in that room.
+- `/leave` only leaves the current room and returns the client to the room-selection screen. It does not close the client process.
+- `QUIT` exits the client process. It works both before joining a room and while inside a room.
 
-Typing normal text while inside a room sends a message to everyone in that room.
 
-`/leave` only leaves the current room and returns the client to the room-selection screen. It does not close the client process.
-
-`QUIT` exits the client process. It works both before joining a room and while inside a room.
 
 ## Test Fault Tolerance
 
