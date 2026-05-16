@@ -2,12 +2,18 @@ package server;
 
 import java.io.*;
 import java.net.*;
+import java.util.HashSet;
 import java.util.LinkedList;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.locks.*;
 
 public class ClientHandler implements Runnable {
 
     private static final int MAX_OUTGOING_MESSAGES = 256;
+    private static final String ROOM_NAME_PATTERN = "[A-Za-z0-9_ -]{1,32}";
+    private static final Set<ClientHandler> lobbyClients = new HashSet<>();
+    private static final Lock lobbyLock = new ReentrantLock();
 
     private final Socket socket;
     private final RoomManager roomManager;
@@ -53,11 +59,17 @@ public class ClientHandler implements Runnable {
             String savedRoomName = binding.roomName();
             boolean sessionRestored = savedRoomName != null && !savedRoomName.isBlank();
             if (sessionRestored) {
-                currentRoom = roomManager.getOrCreate(savedRoomName);
-                if (previousHandler != null && previousHandler != this) currentRoom.quietLeave(previousHandler);
-                currentRoom.rejoin(this);  // replays history and broadcasts reconnect
-                send("RECONNECTED to room '" + savedRoomName + "'");
-                send("CHAT_READY");
+                if (roomManager.exists(savedRoomName)) {
+                    currentRoom = roomManager.getOrCreate(savedRoomName);
+                    if (previousHandler != null && previousHandler != this) currentRoom.quietLeave(previousHandler);
+                    currentRoom.rejoin(this);  // replays history and broadcasts reconnect
+                    send("RECONNECTED to room '" + savedRoomName + "'");
+                    send("CHAT_READY");
+                } else {
+                    userManager.updateCurrentRoom(token, this, null);
+                    sessionRestored = false;
+                    send("Saved room '" + savedRoomName + "' no longer exists.");
+                }
             }
 
             // ── Room selection + chat loop ────────────────────────────────────
@@ -67,6 +79,7 @@ public class ClientHandler implements Runnable {
                 if (!sessionRestored) {
                     // Room selection phase
                     currentRoom = null;
+                    enterLobby();
                     while (currentRoom == null) {
                         handleList();
                         String cmd = in.readLine();
@@ -76,7 +89,7 @@ public class ClientHandler implements Runnable {
 
                         if (cmd.startsWith("/join ")) {
                             String name = cmd.substring(6).trim();
-                            if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                            if (!isValidRoomName(name)) { sendInvalidRoomName(); continue; }
                             if (roomManager.exists(name)) {
                                 currentRoom = roomManager.getOrCreate(name);
                                 currentRoom.join(this);
@@ -86,40 +99,47 @@ public class ClientHandler implements Runnable {
                             }
                         } else if (cmd.startsWith("/createai ")) {
                             String args = cmd.substring(10).trim();
-                            int split = args.indexOf(' ');
-                            if (split <= 0 || split == args.length() - 1) {
-                                send("ERROR: use /createai <room> <prompt>");
+                            RoomPrompt roomPrompt = parseRoomPrompt(args);
+                            if (roomPrompt == null) {
+                                send("ERROR: use /createai <room> \"<prompt>\"");
                                 continue;
                             }
-                            String name = args.substring(0, split).trim();
-                            String prompt = args.substring(split + 1).trim();
-                            if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                            String name = roomPrompt.roomName();
+                            String prompt = roomPrompt.prompt();
+                            if (!isValidRoomName(name)) { sendInvalidRoomName(); continue; }
                             if (prompt.isBlank()) { send("ERROR: AI prompt cannot be empty"); continue; }
                             currentRoom = roomManager.createAiIfAbsent(name, prompt, username);
                             if (currentRoom == null) {
                                 send("Room '" + name + "' already exists. Use /join <room> to join it.");
                             } else {
                                 send("AI room '" + name + "' created!");
+                                refreshLobbyExcept(this);
+                                leaveLobby();
                                 currentRoom.join(this);
                                 userManager.updateCurrentRoom(token, this, currentRoom.getName());
                             }
                         } else if (cmd.startsWith("/create ")) {
                             String name = cmd.substring(8).trim();
-                            if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                            if (!isValidRoomName(name)) { sendInvalidRoomName(); continue; }
                             currentRoom = roomManager.createIfAbsent(name, username);
                             if (currentRoom == null) {
                                 send("Room '" + name + "' already exists. Use /join <room> to join it.");
                             } else {
                                 send("Room '" + name + "' created!");
+                                refreshLobbyExcept(this);
+                                leaveLobby();
                                 currentRoom.join(this);
                                 userManager.updateCurrentRoom(token, this, currentRoom.getName());
                             }
                         } else if (cmd.startsWith("/delete ")) {
                             String name = cmd.substring(8).trim();
-                            if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                            if (!isValidRoomName(name)) { sendInvalidRoomName(); continue; }
                             RoomManager.DeleteResult result = roomManager.deleteIfOwner(name, username);
                             switch (result) {
-                                case DELETED -> send("Room '" + name + "' deleted.");
+                                case DELETED -> {
+                                    send("Room '" + name + "' deleted.");
+                                    refreshLobbyExcept(this);
+                                }
                                 case NOT_FOUND -> send("Room '" + name + "' does not exist.");
                                 case NOT_OWNER -> send("ERROR: only the room creator can delete '" + name + "'.");
                                 case ROOM_IN_USE -> send("ERROR: room '" + name + "' still has connected users. Try again when it is empty.");
@@ -133,6 +153,7 @@ public class ClientHandler implements Runnable {
                             send("Unknown command. Use /join <room>, /create <room>, /createai <room> <prompt>, /delete <room>, or QUIT.");
                         }
                     }
+                    leaveLobby();
 
                     send("CHAT_READY");
                 }
@@ -170,6 +191,7 @@ public class ClientHandler implements Runnable {
             System.out.println("Client disconnected: " + username);
         } finally {
             running = false;
+            leaveLobby();
             outgoing.put("__CLOSE__");
 
             if (replacedByReconnect) {
@@ -233,6 +255,10 @@ public class ClientHandler implements Runnable {
             switch (cmd) {
                 case "REGISTER" -> {
                     if (parts.length < 3) { send("AUTH_FAIL missing arguments"); continue; }
+                    if (!UserManager.isValidUsername(parts[1])) {
+                        send("AUTH_FAIL username must be 3-20 letters, digits, or underscores");
+                        continue;
+                    }
                     if (userManager.register(parts[1], parts[2])) {
                         token = userManager.login(parts[1], parts[2]);
                         send("AUTH_OK " + token);
@@ -243,6 +269,10 @@ public class ClientHandler implements Runnable {
                 }
                 case "LOGIN" -> {
                     if (parts.length < 3) { send("AUTH_FAIL missing arguments"); continue; }
+                    if (!UserManager.isValidUsername(parts[1])) {
+                        send("AUTH_FAIL invalid credentials");
+                        continue;
+                    }
                     token = userManager.login(parts[1], parts[2]);
                     if (token != null) {
                         send("AUTH_OK " + token);
@@ -270,16 +300,52 @@ public class ClientHandler implements Runnable {
         return null;
     }
 
+    private boolean isValidRoomName(String name) {
+        return name != null && name.equals(name.trim()) && name.matches(ROOM_NAME_PATTERN) && !name.isBlank();
+    }
+
+    private void sendInvalidRoomName() {
+        send("ERROR: room name must be 1-32 letters, digits, spaces, underscores, or hyphens");
+    }
+
+    private RoomPrompt parseRoomPrompt(String args) {
+        if (args == null || args.isBlank()) return null;
+
+        int quoteStart = args.indexOf('"');
+        if (quoteStart >= 0) {
+            String roomName = args.substring(0, quoteStart).trim();
+            StringBuilder prompt = new StringBuilder();
+            boolean escaped = false;
+            for (int i = quoteStart + 1; i < args.length(); i++) {
+                char c = args.charAt(i);
+                if (escaped) {
+                    prompt.append(c);
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    String trailing = args.substring(i + 1).trim();
+                    if (roomName.isBlank() || prompt.isEmpty() || !trailing.isBlank()) return null;
+                    return new RoomPrompt(roomName, prompt.toString().trim());
+                } else {
+                    prompt.append(c);
+                }
+            }
+            return null;
+        }
+
+        int split = args.indexOf(' ');
+        if (split <= 0 || split == args.length() - 1) return null;
+        return new RoomPrompt(args.substring(0, split).trim(), args.substring(split + 1).trim());
+    }
+
     private void handleMsg(String text) {
         if (currentRoom == null) { send("ERROR not in a room"); return; }
         if (!text.isBlank()) currentRoom.broadcastUserMessage(username, text);
     }
 
     private void handleList() {
-        send("Available rooms:");
-        for (String name : roomManager.listNames()) send("  - " + name);
-        send("Commands outside a room: /join <room>  |  /create <room>  |  /createai <room> <prompt>  |  /delete <room>  |  QUIT");
-        send("Inside a room: /leave leaves the room, QUIT exits the client");
+        sendRoomList();
     }
 
     public void send(String message) {
@@ -287,6 +353,45 @@ public class ClientHandler implements Runnable {
     }
 
     public String getUsername() { return username; }
+
+    private void enterLobby() {
+        lobbyLock.lock();
+        try {
+            lobbyClients.add(this);
+        } finally {
+            lobbyLock.unlock();
+        }
+    }
+
+    private void leaveLobby() {
+        lobbyLock.lock();
+        try {
+            lobbyClients.remove(this);
+        } finally {
+            lobbyLock.unlock();
+        }
+    }
+
+    private void sendRoomList() {
+        send("Available rooms:");
+        for (String name : roomManager.listNames()) send("  - " + name);
+        send("Commands outside a room: /join <room>  |  /create <room>  |  /createai <room> <prompt>  |  /delete <room>  |  QUIT");
+        send("Inside a room: /leave leaves the room, QUIT exits the client");
+    }
+
+    private static void refreshLobbyExcept(ClientHandler excluded) {
+        List<ClientHandler> snapshot;
+        lobbyLock.lock();
+        try {
+            snapshot = new LinkedList<>(lobbyClients);
+        } finally {
+            lobbyLock.unlock();
+        }
+
+        for (ClientHandler client : snapshot) {
+            if (client != excluded) client.sendRoomList();
+        }
+    }
 
     private static class MessageQueue {
         private final LinkedList<String> queue = new LinkedList<>();
@@ -313,4 +418,6 @@ public class ClientHandler implements Runnable {
             } finally { lock.unlock(); }
         }
     }
+
+    private record RoomPrompt(String roomName, String prompt) {}
 }

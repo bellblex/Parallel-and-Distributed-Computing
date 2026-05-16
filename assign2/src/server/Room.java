@@ -200,6 +200,17 @@ public class Room {
         return stamped;
     }
 
+    private void broadcastControl(String message) {
+        List<ClientHandler> snapshot;
+        lock.readLock().lock();
+        try {
+            snapshot = new ArrayList<>(members);
+        } finally {
+            lock.readLock().unlock();
+        }
+        for (ClientHandler m : snapshot) m.send(message);
+    }
+
     public List<String> historySnapshot() {
         lock.readLock().lock();
         try {
@@ -211,7 +222,10 @@ public class Room {
 
     private void requestBotReply(String triggeringMessage, List<String> context) {
         aiLock.lock();
+        boolean stopped = false;
         try {
+            broadcastControl("AI_THINKING_START");
+
             String reply;
             try {
                 reply = askOllama(context, triggeringMessage);
@@ -220,9 +234,12 @@ public class Room {
             }
 
             if (reply != null && !reply.isBlank()) {
+                broadcastControl("AI_THINKING_STOP");
+                stopped = true;
                 broadcast("Bot: " + reply.trim());
             }
         } finally {
+            if (!stopped) broadcastControl("AI_THINKING_STOP");
             aiLock.unlock();
         }
     }

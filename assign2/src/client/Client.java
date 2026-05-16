@@ -3,8 +3,10 @@ package client;
 import java.io.*;
 import java.net.*;
 import java.security.*;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.concurrent.atomic.*;
 import java.util.concurrent.locks.*;
 import javax.net.ssl.*;
@@ -15,6 +17,7 @@ public class Client {
 
     private static final Object ioLock = new Object();
     private static volatile String inputBuf = "";
+    private static volatile int inputCursor = 0;
 
     private static final int CHAT_QUIT         = 0;
     private static final int CHAT_LEFT         = 1; 
@@ -57,15 +60,46 @@ public class Client {
 
             AtomicBoolean inChat      = new AtomicBoolean(false);
             AtomicBoolean disconnected = new AtomicBoolean(false);
+            AtomicBoolean aiThinking  = new AtomicBoolean(false);
             AtomicReference<String> disconnectReason = new AtomicReference<>(DISCONNECT_LOST);
             MessageQueue  msgQueue    = new MessageQueue();
+
+            Thread.ofVirtual().start(() -> {
+                int dots = 1;
+                while (!disconnected.get()) {
+                    if (inChat.get() && aiThinking.get()) {
+                        synchronized (ioLock) {
+                            redrawInputLine(".".repeat(dots) + " > ");
+                        }
+                        dots = dots == 3 ? 1 : dots + 1;
+                        sleepQuietly(400);
+                    } else {
+                        dots = 1;
+                        sleepQuietly(100);
+                    }
+                }
+            });
 
             Thread.ofVirtual().start(() -> {
                 try {
                     String line;
                     while ((line = serverIn.readLine()) != null) {
+                        if ("AI_THINKING_START".equals(line)) {
+                            aiThinking.set(true);
+                            continue;
+                        }
+                        if ("AI_THINKING_STOP".equals(line)) {
+                            aiThinking.set(false);
+                            if (inChat.get()) {
+                                synchronized (ioLock) {
+                                    redrawInputLine("> ");
+                                }
+                            }
+                            continue;
+                        }
                         if ("SESSION_REPLACED".equals(line)) {
                             disconnectReason.set(DISCONNECT_REPLACED);
+                            aiThinking.set(false);
                             if (inChat.get()) {
                                 synchronized (ioLock) {
                                     System.out.print("\r\033[2K");
@@ -78,11 +112,11 @@ public class Client {
                             break;
                         }
                         if (inChat.get()) {
+                            aiThinking.set(false);
                             synchronized (ioLock) {
                                 System.out.print("\r\033[2K");
                                 System.out.println(line);
-                                System.out.print("> " + inputBuf);
-                                System.out.flush();
+                                redrawInputLine("> ");
                             }
                         } else {
                             msgQueue.put(line);
@@ -139,11 +173,12 @@ public class Client {
 
                 inChat.set(true);
                 setRawMode();
-                synchronized (ioLock) { System.out.print("> "); System.out.flush(); }
+                synchronized (ioLock) { redrawInputLine("> "); }
 
                 int result = doChat(serverOut, inChat, disconnected);
                 restoreTerminal();
                 inChat.set(false);
+                aiThinking.set(false);
 
                 switch (result) {
                     case CHAT_QUIT         -> { try { socket.close(); } catch (IOException ignored) {} break reconnectLoop; }
@@ -273,6 +308,12 @@ public class Client {
     private static int doChat(PrintWriter serverOut, AtomicBoolean inChat,
                                AtomicBoolean disconnected) throws IOException {
         StringBuilder buf = new StringBuilder();
+        List<String> history = new ArrayList<>();
+        int historyIndex = 0;
+        int cursor = 0;
+        inputBuf = "";
+        inputCursor = 0;
+
         while (true) {
  
             if (disconnected.get()) return CHAT_DISCONNECTED;
@@ -289,7 +330,10 @@ public class Client {
                 String line = buf.toString().trim();
                 buf.setLength(0);
                 inputBuf = "";
-                synchronized (ioLock) { System.out.print("\r\033[2K"); System.out.flush(); }
+                inputCursor = 0;
+                cursor = 0;
+                historyIndex = history.size();
+                synchronized (ioLock) { clearInputLine(); }
 
                 if (disconnected.get()) return CHAT_DISCONNECTED;
 
@@ -304,24 +348,61 @@ public class Client {
                     return CHAT_LEFT;
                 }
                 if (!line.isEmpty()) {
+                    history.add(line);
+                    historyIndex = history.size();
                     serverOut.println(line);
                     if (serverOut.checkError()) return CHAT_DISCONNECTED;
                 }
-                synchronized (ioLock) { System.out.print("> "); System.out.flush(); }
+                synchronized (ioLock) { redrawInputLine("> "); }
 
             } else if (c == 127 || c == 8) {
-                if (buf.length() > 0) {
-                    buf.deleteCharAt(buf.length() - 1);
+                if (cursor > 0) {
+                    buf.deleteCharAt(cursor - 1);
+                    cursor--;
                     inputBuf = buf.toString();
-                    synchronized (ioLock) { System.out.print("\b \b"); System.out.flush(); }
+                    inputCursor = cursor;
+                    synchronized (ioLock) { redrawInputLine("> "); }
                 }
             } else if (c == 3) { 
                 serverOut.println("QUIT");
                 return CHAT_QUIT;
+            } else if (c == 27) {
+                int first = readEscapeByte();
+                int second = readEscapeByte();
+                if (first == '[') {
+                    if (second == 'D' && cursor > 0) {
+                        cursor--;
+                        inputCursor = cursor;
+                        synchronized (ioLock) { redrawInputLine("> "); }
+                    } else if (second == 'C' && cursor < buf.length()) {
+                        cursor++;
+                        inputCursor = cursor;
+                        synchronized (ioLock) { redrawInputLine("> "); }
+                    } else if (second == 'A' && !history.isEmpty() && historyIndex > 0) {
+                        historyIndex--;
+                        buf.setLength(0);
+                        buf.append(history.get(historyIndex));
+                        cursor = buf.length();
+                        inputBuf = buf.toString();
+                        inputCursor = cursor;
+                        synchronized (ioLock) { redrawInputLine("> "); }
+                    } else if (second == 'B' && !history.isEmpty() && historyIndex < history.size()) {
+                        historyIndex++;
+                        buf.setLength(0);
+                        if (historyIndex < history.size()) buf.append(history.get(historyIndex));
+                        cursor = buf.length();
+                        inputBuf = buf.toString();
+                        inputCursor = cursor;
+                        synchronized (ioLock) { redrawInputLine("> "); }
+                    }
+                }
             } else if (c >= 32 && c < 127) {
-                buf.append((char) c);
+                buf.insert(cursor, (char) c);
+                cursor++;
                 inputBuf = buf.toString();
-                synchronized (ioLock) { System.out.print((char) c); System.out.flush(); }
+                inputCursor = cursor;
+                historyIndex = history.size();
+                synchronized (ioLock) { redrawInputLine("> "); }
             }
         }
     }
@@ -377,6 +458,39 @@ public class Client {
 
     private static void setRawMode()      { try { stty("-echo -icanon min 1 time 0"); } catch (Exception ignored) {} }
     private static void restoreTerminal() { try { stty("echo icanon");               } catch (Exception ignored) {} }
+
+    private static void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static int readEscapeByte() throws IOException {
+        long deadline = System.currentTimeMillis() + 50;
+        while (System.in.available() == 0 && System.currentTimeMillis() < deadline) {
+            sleepQuietly(5);
+        }
+        return System.in.available() == 0 ? -1 : System.in.read();
+    }
+
+    private static void clearInputLine() {
+        System.out.print("\r\033[2K");
+        System.out.flush();
+    }
+
+    private static void redrawInputLine(String prefix) {
+        clearInputLine();
+        String text = inputBuf == null ? "" : inputBuf;
+        int cursor = Math.max(0, Math.min(inputCursor, text.length()));
+        System.out.print(prefix + text);
+        int charsAfterCursor = text.length() - cursor;
+        if (charsAfterCursor > 0) {
+            System.out.print("\033[" + charsAfterCursor + "D");
+        }
+        System.out.flush();
+    }
 
     private static void stty(String args) throws Exception {
         new ProcessBuilder("sh", "-c", "stty " + args + " </dev/tty")
