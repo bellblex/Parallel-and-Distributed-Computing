@@ -62,18 +62,21 @@ public class Client {
             return;
         }
 
-        // room-selection phase
-        doRoomSelection(serverOut, msgQueue);
+        // room selection + chat loop
+        while (true) {
+            boolean ready = doRoomSelection(serverOut, msgQueue);
+            if (!ready) break;
 
-        // chat phase
-        inChat.set(true);
-        setRawMode();
-
-        synchronized (ioLock) {
-            System.out.print("> ");
-            System.out.flush();
+            inChat.set(true);
+            setRawMode();
+            synchronized (ioLock) {
+                System.out.print("> ");
+                System.out.flush();
+            }
+            boolean leftRoom = doChat(serverOut, inChat);
+            restoreTerminal();
+            if (!leftRoom) break;
         }
-        doChat(serverOut);
 
         restoreTerminal();
         socket.close();
@@ -169,19 +172,18 @@ public class Client {
 
     // room selection
 
-    private static void doRoomSelection(PrintWriter serverOut, MessageQueue queue)
+    private static boolean doRoomSelection(PrintWriter serverOut, MessageQueue queue)
             throws Exception {
         BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
 
         while (true) {
-            // block until the server sends at least one message
             String first = queue.take();
-            if ("CHAT_READY".equals(first)) return;
+            if ("CHAT_READY".equals(first)) return true;
             System.out.println(first);
 
             String msg;
             while ((msg = queue.poll(400)) != null) {
-                if ("CHAT_READY".equals(msg)) return;
+                if ("CHAT_READY".equals(msg)) return true;
                 System.out.println(msg);
             }
             System.out.flush();
@@ -189,14 +191,14 @@ public class Client {
             System.out.print("> ");
             System.out.flush();
             String input = stdin.readLine();
-            if (input == null) return;
+            if (input == null) return false;
             serverOut.println(input);
         }
     }
 
     // Chat
 
-    private static void doChat(PrintWriter serverOut) throws IOException {
+    private static boolean doChat(PrintWriter serverOut, AtomicBoolean inChat) throws IOException {
         StringBuilder buf = new StringBuilder();
         int c;
         while ((c = System.in.read()) != -1) {
@@ -210,7 +212,12 @@ public class Client {
                 }
                 if (line.equalsIgnoreCase("QUIT")) {
                     serverOut.println("QUIT");
-                    return;
+                    return false;
+                }
+                if (line.equalsIgnoreCase("/leave")) {
+                    inChat.set(false);
+                    serverOut.println("/leave");
+                    return true;
                 }
                 if (!line.isEmpty()) {
                     serverOut.println(line);
@@ -230,7 +237,7 @@ public class Client {
                 }
             } else if (c == 3) { // Ctrl+C
                 serverOut.println("QUIT");
-                return;
+                return false;
             } else if (c >= 32 && c < 127) { // printable ASCII
                 buf.append((char) c);
                 inputBuf = buf.toString();
@@ -240,6 +247,7 @@ public class Client {
                 }
             }
         }
+        return false;
     }
 
     // helpers

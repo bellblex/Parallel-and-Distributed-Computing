@@ -41,50 +41,62 @@ public class ClientHandler implements Runnable {
             username = authenticate(in);
             if (username == null) return;
 
-            // Room choice
-            while (currentRoom == null) {
-                handleList();
+            // Room selection + chat loop
+            outerLoop:
+            while (true) {
+                currentRoom = null;
+                while (currentRoom == null) {
+                    handleList();
+                    String cmd = in.readLine();
+                    if (cmd == null) break outerLoop;
+                    cmd = cmd.trim();
+                    if (cmd.isBlank()) continue;
 
-                String roomName = in.readLine();
-                if (roomName == null) return;
-                if (roomName.isBlank()) continue;
-
-                if (roomManager.exists(roomName)) {
-                    currentRoom = roomManager.getOrCreate(roomName);
-                    currentRoom.join(this);
-                } else {
-                    send("Room '" + roomName + "' does not exist. Create it? (Y/N)");
-                    String answer = in.readLine();
-                    if (answer == null) return;
-
-                    if (answer.equalsIgnoreCase("Y")) {
-                        currentRoom = roomManager.getOrCreate(roomName);
-                        send("Room '" + roomName + "' created!");
-                        currentRoom.join(this);
+                    if (cmd.startsWith("/join ")) {
+                        String name = cmd.substring(6).trim();
+                        if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                        if (roomManager.exists(name)) {
+                            currentRoom = roomManager.getOrCreate(name);
+                            currentRoom.join(this);
+                        } else {
+                            send("Room '" + name + "' does not exist. Use /create <room> to create it.");
+                        }
+                    } else if (cmd.startsWith("/create ")) {
+                        String name = cmd.substring(8).trim();
+                        if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                        if (roomManager.exists(name)) {
+                            send("Room '" + name + "' already exists. Use /join <room> to join it.");
+                        } else {
+                            currentRoom = roomManager.getOrCreate(name);
+                            send("Room '" + name + "' created!");
+                            currentRoom.join(this);
+                        }
+                    } else if (cmd.equalsIgnoreCase("QUIT")) {
+                        gracefulQuit = true;
+                        break outerLoop;
                     } else {
-                        send("OK, choose another room.");
+                        send("Unknown command. Use /join <room>, /create <room>, or QUIT.");
                     }
                 }
-            }
 
-            // Signal client that chat phase starts
-            send("CHAT_READY");
+                send("CHAT_READY");
 
-            // Chat
-            String line;
-            while ((line = in.readLine()) != null) {
-                if (line.equalsIgnoreCase("QUIT")) {
-                    gracefulQuit = true;
-                    break;
-                } else if (line.equalsIgnoreCase("/rooms")) {
-                    handleList();
-                } else if (line.startsWith("/join ")) {
-                    switchRoom(line.substring(6).trim());
-                } else if (line.equalsIgnoreCase("/leave")) {
-                    leaveCurrentRoom();
-                } else {
-                    handleMsg(line);
+                String line;
+                while ((line = in.readLine()) != null) {
+                    if (line.equalsIgnoreCase("QUIT")) {
+                        gracefulQuit = true;
+                        currentRoom.leave(this);
+                        currentRoom = null;
+                        break outerLoop;
+                    } else if (line.equalsIgnoreCase("/leave")) {
+                        currentRoom.leave(this);
+                        currentRoom = null;
+                        break;
+                    } else {
+                        handleMsg(line);
+                    }
                 }
+                if (currentRoom != null) break outerLoop;
             }
 
         } catch (IOException e) {
@@ -216,34 +228,7 @@ public class ClientHandler implements Runnable {
             send("  - " + name);
         }
 
-        send("Enter room name, /join <room>, /rooms, /leave, or QUIT:");
-    }
-
-    private void switchRoom(String roomName) {
-        if (roomName == null || roomName.isBlank()) {
-            send("ERROR room name cannot be empty");
-            return;
-        }
-
-        if (currentRoom != null) {
-            currentRoom.leave(this);
-        }
-
-        currentRoom = roomManager.getOrCreate(roomName);
-        currentRoom.join(this);
-        send("Joined room '" + roomName + "'");
-    }
-
-    private void leaveCurrentRoom() {
-        if (currentRoom == null) {
-            send("ERROR not in a room");
-            return;
-        }
-
-        currentRoom.leave(this);
-        currentRoom = null;
-        send("You left the room.");
-        handleList();
+        send("Commands: /join <room>  |  /create <room>  |  QUIT");
     }
 
     public void send(String message) {
