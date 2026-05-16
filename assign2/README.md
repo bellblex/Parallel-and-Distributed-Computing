@@ -66,6 +66,8 @@ Start one client in terminal 2:
 java -cp out client.Client localhost 12345 ssl/server.p12
 ```
 
+If the server is not running, the client prints `[Not connected to server: ...]` and exits instead of retrying forever.
+
 Start another client in terminal 3:
 ```bash
 java -cp out client.Client localhost 12345 ssl/server.p12
@@ -161,7 +163,7 @@ Client A should return to the same room without typing the password again and wi
 java -cp out server.Server 12345 ssl/server.p12
 ```
 
-The client should reconnect using its in-memory token. Tokens and current rooms are persisted in `data/tokens.txt`; room definitions, AI prompts, and room message history are persisted in `data/rooms.txt`.
+The client should reconnect using its in-memory token. Tokens and current rooms are persisted in `data/tokens.txt`; room definitions, AI prompts, and room /message history are persisted in `data/rooms.txt`.
 
 
 ## Useful Commands

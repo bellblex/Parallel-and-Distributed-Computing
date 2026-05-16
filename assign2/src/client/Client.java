@@ -18,6 +18,7 @@ public class Client {
     private static final Object ioLock = new Object();
     private static volatile String inputBuf = "";
     private static volatile int inputCursor = 0;
+    private static volatile boolean aiIndicatorVisible = false;
 
     private static final int CHAT_QUIT         = 0;
     private static final int CHAT_LEFT         = 1; 
@@ -50,9 +51,13 @@ public class Client {
             try {
                 socket = createTLSSocket(host, port, truststore);
             } catch (Exception e) {
-                System.out.println("[Not connected to server: " + e.getMessage() + ". Retrying in 2s...]");
+                if (savedToken == null) {
+                    System.out.println("[Not connected to server: " + e.getMessage() + "]");
+                    break;
+                }
+                System.out.println("[Connection lost. Reconnecting in 2s...]");
                 Thread.sleep(RECONNECT_DELAY_MS);
-                continue;
+                continue reconnectLoop;
             }
 
             BufferedReader serverIn  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
@@ -69,7 +74,7 @@ public class Client {
                 while (!disconnected.get()) {
                     if (inChat.get() && aiThinking.get()) {
                         synchronized (ioLock) {
-                            redrawInputLine(".".repeat(dots) + " > ");
+                            redrawThinkingInputLine(".".repeat(dots));
                         }
                         dots = dots == 3 ? 1 : dots + 1;
                         sleepQuietly(400);
@@ -92,6 +97,7 @@ public class Client {
                             aiThinking.set(false);
                             if (inChat.get()) {
                                 synchronized (ioLock) {
+                                    clearThinkingIndicator();
                                     redrawInputLine("> ");
                                 }
                             }
@@ -114,6 +120,7 @@ public class Client {
                         if (inChat.get()) {
                             aiThinking.set(false);
                             synchronized (ioLock) {
+                                clearThinkingIndicator();
                                 System.out.print("\r\033[2K");
                                 System.out.println(line);
                                 redrawInputLine("> ");
@@ -132,6 +139,10 @@ public class Client {
             String banner = msgQueue.take();
             if ("__DISCONNECTED__".equals(banner) || "__SESSION_REPLACED__".equals(banner)) {
                 try { socket.close(); } catch (IOException ignored) {}
+                if (savedToken == null) {
+                    System.out.println("[Connection lost during authentication. Try again later.]");
+                    break;
+                }
                 Thread.sleep(RECONNECT_DELAY_MS);
                 continue reconnectLoop;
             }
@@ -142,6 +153,10 @@ public class Client {
                 String resp = msgQueue.take();
                 if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) {
                     try { socket.close(); } catch (IOException ignored) {}
+                    if (savedToken == null) {
+                        System.out.println("[Connection lost during authentication. Try again later.]");
+                        break;
+                    }
                     Thread.sleep(RECONNECT_DELAY_MS);
                     continue reconnectLoop;
                 }
@@ -179,6 +194,7 @@ public class Client {
                 restoreTerminal();
                 inChat.set(false);
                 aiThinking.set(false);
+                synchronized (ioLock) { clearThinkingIndicator(); }
 
                 switch (result) {
                     case CHAT_QUIT         -> { try { socket.close(); } catch (IOException ignored) {} break reconnectLoop; }
@@ -224,7 +240,10 @@ public class Client {
                     serverOut.println("LOGIN " + user + " " + new String(pass));
                     Arrays.fill(pass, '\0');
                     String resp = queue.take();
-                    if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) return null;
+                    if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) {
+                        System.out.println("[Connection lost during authentication. Try again later.]");
+                        return null;
+                    }
                     if (resp.startsWith("AUTH_OK")) {
                         String token = resp.split(" ", 2)[1].trim();
                         System.out.println("  Welcome, " + user + "!");
@@ -251,7 +270,10 @@ public class Client {
                     serverOut.println("REGISTER " + user + " " + new String(pass1));
                     Arrays.fill(pass1, '\0'); Arrays.fill(pass2, '\0');
                     String resp = queue.take();
-                    if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) return null;
+                    if ("__DISCONNECTED__".equals(resp) || "__SESSION_REPLACED__".equals(resp)) {
+                        System.out.println("[Connection lost during authentication. Try again later.]");
+                        return null;
+                    }
                     if (resp.startsWith("AUTH_OK")) {
                         String token = resp.split(" ", 2)[1].trim();
                         System.out.println("  Registered and logged in as " + user + "!");
@@ -482,6 +504,35 @@ public class Client {
 
     private static void redrawInputLine(String prefix) {
         clearInputLine();
+        String text = inputBuf == null ? "" : inputBuf;
+        int cursor = Math.max(0, Math.min(inputCursor, text.length()));
+        System.out.print(prefix + text);
+        int charsAfterCursor = text.length() - cursor;
+        if (charsAfterCursor > 0) {
+            System.out.print("\033[" + charsAfterCursor + "D");
+        }
+        System.out.flush();
+    }
+
+    private static void redrawThinkingInputLine(String dots) {
+        if (aiIndicatorVisible) {
+            System.out.print("\r\033[2K\033[1A\r\033[2K");
+        } else {
+            System.out.print("\r\033[2K");
+            aiIndicatorVisible = true;
+        }
+
+        System.out.println(dots);
+        printInputLine("> ");
+    }
+
+    private static void clearThinkingIndicator() {
+        if (!aiIndicatorVisible) return;
+        System.out.print("\r\033[2K\033[1A\r\033[2K");
+        aiIndicatorVisible = false;
+    }
+
+    private static void printInputLine(String prefix) {
         String text = inputBuf == null ? "" : inputBuf;
         int cursor = Math.max(0, Math.min(inputCursor, text.length()));
         System.out.print(prefix + text);
