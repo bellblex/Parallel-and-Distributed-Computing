@@ -66,42 +66,17 @@ Commands while inside a room:
 - `QUIT` exits the client process. It works both before joining a room and while inside a room.
 
 
-
 ## Test Fault Tolerance
 
 Use three terminals: one server and two clients.
 
-1. Compile:
-
-```bash
-javac -d out $(find src -name "*.java")
-```
-
-2. Start the server:
-
-```bash
-java -cp out server.Server 12345 ssl/server.p12
-```
-
-3. Start client A and log in as one user:
-
-```bash
-java -cp out client.Client localhost 12345 ssl/server.p12
-```
-
-4. Start client B and log in as another user:
-
-```bash
-java -cp out client.Client localhost 12345 ssl/server.p12
-```
-
-5. Put both users in the same room:
+1. Put both users in the same room:
 
 ```text
 /join General
 ```
 
-6. In client A, simulate a broken TCP connection:
+2. In client A, simulate a broken TCP connection:
 
 ```text
 /drop
@@ -121,7 +96,8 @@ Client A should reconnect automatically using its token. Client B should then se
 
 Client A should return to the same room without typing the password again and without manually joining the room again.
 
-## Test Server Restart
+
+## Alternative Test Fault Tolerance 
 
 1. Log in with a client and join a room.
 2. Stop the server with `Ctrl-C`.
