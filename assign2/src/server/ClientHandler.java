@@ -95,7 +95,7 @@ public class ClientHandler implements Runnable {
                             String prompt = args.substring(split + 1).trim();
                             if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
                             if (prompt.isBlank()) { send("ERROR: AI prompt cannot be empty"); continue; }
-                            currentRoom = roomManager.createAiIfAbsent(name, prompt);
+                            currentRoom = roomManager.createAiIfAbsent(name, prompt, username);
                             if (currentRoom == null) {
                                 send("Room '" + name + "' already exists. Use /join <room> to join it.");
                             } else {
@@ -106,7 +106,7 @@ public class ClientHandler implements Runnable {
                         } else if (cmd.startsWith("/create ")) {
                             String name = cmd.substring(8).trim();
                             if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
-                            currentRoom = roomManager.createIfAbsent(name);
+                            currentRoom = roomManager.createIfAbsent(name, username);
                             if (currentRoom == null) {
                                 send("Room '" + name + "' already exists. Use /join <room> to join it.");
                             } else {
@@ -114,13 +114,23 @@ public class ClientHandler implements Runnable {
                                 currentRoom.join(this);
                                 userManager.updateCurrentRoom(token, this, currentRoom.getName());
                             }
+                        } else if (cmd.startsWith("/delete ")) {
+                            String name = cmd.substring(8).trim();
+                            if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                            RoomManager.DeleteResult result = roomManager.deleteIfOwner(name, username);
+                            switch (result) {
+                                case DELETED -> send("Room '" + name + "' deleted.");
+                                case NOT_FOUND -> send("Room '" + name + "' does not exist.");
+                                case NOT_OWNER -> send("ERROR: only the room creator can delete '" + name + "'.");
+                                case ROOM_IN_USE -> send("ERROR: room '" + name + "' still has connected users. Try again when it is empty.");
+                            }
                         } else if (cmd.equalsIgnoreCase("QUIT")) {
                             gracefulQuit = true;
                             break outerLoop;
                         } else if (cmd.equalsIgnoreCase("/leave")) {
                             send("ERROR: /leave only works after joining a room. Use QUIT to exit.");
                         } else {
-                            send("Unknown command. Use /join <room>, /create <room>, /createai <room> <prompt>, or QUIT.");
+                            send("Unknown command. Use /join <room>, /create <room>, /createai <room> <prompt>, /delete <room>, or QUIT.");
                         }
                     }
 
@@ -137,8 +147,8 @@ public class ClientHandler implements Runnable {
                         currentRoom = null;
                         userManager.endSession(token, this);
                         break outerLoop;
-                    } else if (line.startsWith("/create ") || line.startsWith("/createai ")) {
-                        send("ERROR: room creation only works outside a room. Use /leave first.");
+                    } else if (line.startsWith("/create ") || line.startsWith("/createai ") || line.startsWith("/delete ")) {
+                        send("ERROR: room management commands only work outside a room. Use /leave first.");
                     } else if (line.startsWith("/join ")) {
                         send("ERROR: /join only works outside a room. Use /leave first.");
                     } else if (line.equalsIgnoreCase("/drop")) {
@@ -262,13 +272,13 @@ public class ClientHandler implements Runnable {
 
     private void handleMsg(String text) {
         if (currentRoom == null) { send("ERROR not in a room"); return; }
-        if (!text.isBlank()) currentRoom.broadcast(username + ": " + text);
+        if (!text.isBlank()) currentRoom.broadcastUserMessage(username, text);
     }
 
     private void handleList() {
         send("Available rooms:");
         for (String name : roomManager.listNames()) send("  - " + name);
-        send("Commands outside a room: /join <room>  |  /create <room>  |  /createai <room> <prompt>  |  QUIT");
+        send("Commands outside a room: /join <room>  |  /create <room>  |  /createai <room> <prompt>  |  /delete <room>  |  QUIT");
         send("Inside a room: /leave leaves the room, QUIT exits the client");
     }
 

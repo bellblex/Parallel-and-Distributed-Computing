@@ -171,11 +171,15 @@ public class UserManager {
 
     private void saveUsers() {
         try {
+            Path path = Path.of(usersFilePath);
+            Path parent = path.getParent();
+            if (parent != null) Files.createDirectories(parent);
+
             List<String> lines = new ArrayList<>();
             for (var entry : credentials.entrySet()) {
                 lines.add(entry.getKey() + ":" + entry.getValue());
             }
-            Files.write(Path.of(usersFilePath), lines);
+            Files.write(path, lines);
         } catch (IOException e) {
             System.err.println("Error saving users: " + e.getMessage());
         }

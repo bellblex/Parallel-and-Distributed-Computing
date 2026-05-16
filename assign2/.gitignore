@@ -6,3 +6,4 @@ target/
 .idea/
 .vscode/
 data/tokens.txt
+data/rooms.txt
