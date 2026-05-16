@@ -46,7 +46,6 @@ public class Client {
         reconnectLoop:
         while (true) {
 
-            // Connect 
             Socket socket;
             try {
                 socket = createTLSSocket(host, port, truststore);
@@ -135,7 +134,6 @@ public class Client {
                 msgQueue.put("__DISCONNECTED__");
             });
 
-            //Authenticate
             String banner = msgQueue.take();
             if ("__DISCONNECTED__".equals(banner) || "__SESSION_REPLACED__".equals(banner)) {
                 try { socket.close(); } catch (IOException ignored) {}
@@ -175,7 +173,6 @@ public class Client {
                 savedToken = ar.token();
             }
 
-            //Room selection
             AtomicBoolean intentionalQuit = new AtomicBoolean(false);
 
             sessionLoop:
@@ -288,8 +285,6 @@ public class Client {
         return null;
     }
 
-    // room selection
-
     private static boolean doRoomSelection(PrintWriter serverOut, MessageQueue queue,
                                            AtomicBoolean intentionalQuit) throws Exception {
         BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
@@ -324,8 +319,6 @@ public class Client {
             }
         }
     }
-
-    // Chat
 
     private static int doChat(PrintWriter serverOut, AtomicBoolean inChat,
                                AtomicBoolean disconnected) throws IOException {
@@ -429,7 +422,6 @@ public class Client {
         }
     }
 
-    // Helpers
     private static char[] readMasked(String prompt) {
         System.out.print(prompt);
         System.out.flush();

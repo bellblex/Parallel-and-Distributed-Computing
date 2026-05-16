@@ -44,14 +44,9 @@ public class ClientHandler implements Runnable {
             this.out = out;
             startWriterThread();
 
-            // ── Authentication ────────────────────────────────────────────────
             username = authenticate(in);
             if (username == null) return;
 
-            // ── Session restore / connection rebind ───────────────────────────
-            // The session belongs to the token, not to this ClientHandler. If a new
-            // connection arrives before the old socket has noticed the break, detach
-            // the old handler and bind this connection to the existing room.
             UserManager.SessionBinding binding = userManager.bindConnection(token, username, this);
             ClientHandler previousHandler = binding.previousHandler();
             if (previousHandler != null && previousHandler != this) previousHandler.detachForReconnect();
@@ -62,7 +57,7 @@ public class ClientHandler implements Runnable {
                 if (roomManager.exists(savedRoomName)) {
                     currentRoom = roomManager.getOrCreate(savedRoomName);
                     if (previousHandler != null && previousHandler != this) currentRoom.quietLeave(previousHandler);
-                    currentRoom.rejoin(this);  // replays history and broadcasts reconnect
+                    currentRoom.rejoin(this);
                     send("RECONNECTED to room '" + savedRoomName + "'");
                     send("CHAT_READY");
                 } else {
@@ -72,12 +67,10 @@ public class ClientHandler implements Runnable {
                 }
             }
 
-            // ── Room selection + chat loop ────────────────────────────────────
             outerLoop:
             while (true) {
 
                 if (!sessionRestored) {
-                    // Room selection phase
                     currentRoom = null;
                     enterLobby();
                     while (currentRoom == null) {
@@ -157,9 +150,8 @@ public class ClientHandler implements Runnable {
 
                     send("CHAT_READY");
                 }
-                sessionRestored = false; // only skip room selection on the first pass
+                sessionRestored = false;
 
-                // Chat phase
                 String line;
                 while ((line = in.readLine()) != null) {
                     if (line.equalsIgnoreCase("QUIT")) {
@@ -179,12 +171,12 @@ public class ClientHandler implements Runnable {
                         currentRoom.leave(this);
                         currentRoom = null;
                         userManager.updateCurrentRoom(token, this, null);
-                        break; // back to room selection
+                        break;
                     } else {
                         handleMsg(line);
                     }
                 }
-                if (currentRoom != null) break outerLoop; // connection lost mid-chat
+                if (currentRoom != null) break outerLoop;
             }
 
         } catch (IOException e) {
@@ -197,12 +189,9 @@ public class ClientHandler implements Runnable {
             if (replacedByReconnect) {
                 if (currentRoom != null) currentRoom.quietLeave(this);
             } else if (gracefulQuit) {
-                // User typed QUIT — broadcast the leave event normally.
                 if (currentRoom != null) currentRoom.leave(this);
                 if (token != null) userManager.endSession(token, this);
             } else if (currentRoom != null && token != null) {
-                // Unexpected disconnect while in a room — save the session so the
-                // client can reconnect and resume without re-authenticating or re-joining.
                 userManager.markDisconnected(token, this, currentRoom.getName());
                 currentRoom.disconnected(this);
             }

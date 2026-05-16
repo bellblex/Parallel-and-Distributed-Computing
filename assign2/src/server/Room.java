@@ -129,7 +129,6 @@ public class Room {
         for (String h : historySnapshot) client.send(h);
     }
 
-    // Normal leave: broadcasts leave event to remaining members.
     public void leave(ClientHandler client) {
         String msg = "[" + ts() + "] [" + client.getUsername() + " left the room]";
         List<ClientHandler> snapshot;
