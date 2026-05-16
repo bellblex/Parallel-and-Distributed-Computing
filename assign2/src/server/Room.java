@@ -18,8 +18,8 @@ public class Room {
         this.name = name;
     }
 
-    public String getName() { 
-        return name; 
+    public String getName() {
+        return name;
     }
 
     public void join(ClientHandler client) {
@@ -38,15 +38,31 @@ public class Room {
             lock.writeLock().unlock();
         }
 
-        for (ClientHandler m : existingMembers) {
-            m.send(msg);
-        }
-
-        for (String h : historySnapshot) {
-            client.send(h);
-        }
+        for (ClientHandler m : existingMembers) m.send(msg);
+        for (String h : historySnapshot)        client.send(h);
     }
 
+
+    public void rejoin(ClientHandler client) {
+        String msg = "[" + ts() + "] [" + client.getUsername() + " reconnected]";
+        List<ClientHandler> existingMembers;
+        List<String> historySnapshot;
+
+        lock.writeLock().lock();
+        try {
+            existingMembers = new ArrayList<>(members);
+            members.add(client);
+            history.add(msg);
+            historySnapshot = new ArrayList<>(history);
+        } finally {
+            lock.writeLock().unlock();
+        }
+
+        for (ClientHandler m : existingMembers) m.send(msg);
+        for (String h : historySnapshot) client.send(h);
+    }
+
+    // Normal leave: broadcasts leave event to remaining members.
     public void leave(ClientHandler client) {
         String msg = "[" + ts() + "] [" + client.getUsername() + " left the room]";
         List<ClientHandler> snapshot;
@@ -58,6 +74,31 @@ public class Room {
         } finally {
             lock.writeLock().unlock();
         }
+        for (ClientHandler m : snapshot) m.send(msg);
+    }
+
+    public void quietLeave(ClientHandler client) {
+        lock.writeLock().lock();
+        try {
+            members.remove(client);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public void disconnected(ClientHandler client) {
+        String msg = "[" + ts() + "] [" + client.getUsername() + " disconnected]";
+        List<ClientHandler> snapshot;
+
+        lock.writeLock().lock();
+        try {
+            members.remove(client);
+            history.add(msg);
+            snapshot = new ArrayList<>(members);
+        } finally {
+            lock.writeLock().unlock();
+        }
+
         for (ClientHandler m : snapshot) m.send(msg);
     }
 

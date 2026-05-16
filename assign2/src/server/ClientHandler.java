@@ -17,11 +17,12 @@ public class ClientHandler implements Runnable {
     private PrintWriter out;
 
     private final MessageQueue outgoing = new MessageQueue();
-    private volatile boolean running = true;
+    private volatile boolean running     = true;
     private volatile boolean gracefulQuit = false;
+    private volatile boolean replacedByReconnect = false;
 
     public ClientHandler(Socket socket, RoomManager roomManager, UserManager userManager) {
-        this.socket = socket;
+        this.socket      = socket;
         this.roomManager = roomManager;
         this.userManager = userManager;
     }
@@ -29,74 +30,109 @@ public class ClientHandler implements Runnable {
     @Override
     public void run() {
         try (
-            BufferedReader in = new BufferedReader(
-                new InputStreamReader(socket.getInputStream()));
-            PrintWriter out = new PrintWriter(socket.getOutputStream(), true)
+            BufferedReader in  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            PrintWriter    out = new PrintWriter(socket.getOutputStream(), true)
         ) {
             this.out = out;
-
             startWriterThread();
 
-            // Authentication
+            // ── Authentication ────────────────────────────────────────────────
             username = authenticate(in);
             if (username == null) return;
 
-            // Room selection + chat loop
+            // ── Session restore / connection rebind ───────────────────────────
+            // The session belongs to the token, not to this ClientHandler. If a new
+            // connection arrives before the old socket has noticed the break, detach
+            // the old handler and bind this connection to the existing room.
+            UserManager.SessionBinding binding = userManager.bindConnection(token, username, this);
+            ClientHandler previousHandler = binding.previousHandler();
+            if (previousHandler != null && previousHandler != this) previousHandler.detachForReconnect();
+
+            String savedRoomName = binding.roomName();
+            boolean sessionRestored = savedRoomName != null && !savedRoomName.isBlank();
+            if (sessionRestored) {
+                currentRoom = roomManager.getOrCreate(savedRoomName);
+                if (previousHandler != null && previousHandler != this) currentRoom.quietLeave(previousHandler);
+                currentRoom.rejoin(this);  // replays history and broadcasts reconnect
+                send("RECONNECTED to room '" + savedRoomName + "'");
+                send("CHAT_READY");
+            }
+
+            // ── Room selection + chat loop ────────────────────────────────────
             outerLoop:
             while (true) {
-                currentRoom = null;
-                while (currentRoom == null) {
-                    handleList();
-                    String cmd = in.readLine();
-                    if (cmd == null) break outerLoop;
-                    cmd = cmd.trim();
-                    if (cmd.isBlank()) continue;
 
-                    if (cmd.startsWith("/join ")) {
-                        String name = cmd.substring(6).trim();
-                        if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
-                        if (roomManager.exists(name)) {
-                            currentRoom = roomManager.getOrCreate(name);
-                            currentRoom.join(this);
+                if (!sessionRestored) {
+                    // Room selection phase
+                    currentRoom = null;
+                    while (currentRoom == null) {
+                        handleList();
+                        String cmd = in.readLine();
+                        if (cmd == null) break outerLoop;
+                        cmd = cmd.trim();
+                        if (cmd.isBlank()) continue;
+
+                        if (cmd.startsWith("/join ")) {
+                            String name = cmd.substring(6).trim();
+                            if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                            if (roomManager.exists(name)) {
+                                currentRoom = roomManager.getOrCreate(name);
+                                currentRoom.join(this);
+                                userManager.updateCurrentRoom(token, this, currentRoom.getName());
+                            } else {
+                                send("Room '" + name + "' does not exist. Use /create <room> to create it.");
+                            }
+                        } else if (cmd.startsWith("/create ")) {
+                            String name = cmd.substring(8).trim();
+                            if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
+                            if (roomManager.exists(name)) {
+                                send("Room '" + name + "' already exists. Use /join <room> to join it.");
+                            } else {
+                                currentRoom = roomManager.getOrCreate(name);
+                                send("Room '" + name + "' created!");
+                                currentRoom.join(this);
+                                userManager.updateCurrentRoom(token, this, currentRoom.getName());
+                            }
+                        } else if (cmd.equalsIgnoreCase("QUIT")) {
+                            gracefulQuit = true;
+                            break outerLoop;
+                        } else if (cmd.equalsIgnoreCase("/leave")) {
+                            send("ERROR: /leave only works after joining a room. Use QUIT to exit.");
                         } else {
-                            send("Room '" + name + "' does not exist. Use /create <room> to create it.");
+                            send("Unknown command. Use /join <room>, /create <room>, or QUIT.");
                         }
-                    } else if (cmd.startsWith("/create ")) {
-                        String name = cmd.substring(8).trim();
-                        if (name.isBlank()) { send("ERROR: room name cannot be empty"); continue; }
-                        if (roomManager.exists(name)) {
-                            send("Room '" + name + "' already exists. Use /join <room> to join it.");
-                        } else {
-                            currentRoom = roomManager.getOrCreate(name);
-                            send("Room '" + name + "' created!");
-                            currentRoom.join(this);
-                        }
-                    } else if (cmd.equalsIgnoreCase("QUIT")) {
-                        gracefulQuit = true;
-                        break outerLoop;
-                    } else {
-                        send("Unknown command. Use /join <room>, /create <room>, or QUIT.");
                     }
+
+                    send("CHAT_READY");
                 }
+                sessionRestored = false; // only skip room selection on the first pass
 
-                send("CHAT_READY");
-
+                // Chat phase
                 String line;
                 while ((line = in.readLine()) != null) {
                     if (line.equalsIgnoreCase("QUIT")) {
                         gracefulQuit = true;
                         currentRoom.leave(this);
                         currentRoom = null;
+                        userManager.endSession(token, this);
+                        break outerLoop;
+                    } else if (line.startsWith("/create ")) {
+                        send("ERROR: /create only works outside a room. Use /leave first.");
+                    } else if (line.startsWith("/join ")) {
+                        send("ERROR: /join only works outside a room. Use /leave first.");
+                    } else if (line.equalsIgnoreCase("/drop")) {
+                        socket.close();
                         break outerLoop;
                     } else if (line.equalsIgnoreCase("/leave")) {
                         currentRoom.leave(this);
                         currentRoom = null;
-                        break;
+                        userManager.updateCurrentRoom(token, this, null);
+                        break; // back to room selection
                     } else {
                         handleMsg(line);
                     }
                 }
-                if (currentRoom != null) break outerLoop;
+                if (currentRoom != null) break outerLoop; // connection lost mid-chat
             }
 
         } catch (IOException e) {
@@ -105,14 +141,20 @@ public class ClientHandler implements Runnable {
             running = false;
             outgoing.put("__CLOSE__");
 
-            if (currentRoom != null && gracefulQuit) {
-                currentRoom.leave(this);
+            if (replacedByReconnect) {
+                if (currentRoom != null) currentRoom.quietLeave(this);
+            } else if (gracefulQuit) {
+                // User typed QUIT — broadcast the leave event normally.
+                if (currentRoom != null) currentRoom.leave(this);
+                if (token != null) userManager.endSession(token, this);
+            } else if (currentRoom != null && token != null) {
+                // Unexpected disconnect while in a room — save the session so the
+                // client can reconnect and resume without re-authenticating or re-joining.
+                userManager.markDisconnected(token, this, currentRoom.getName());
+                currentRoom.disconnected(this);
             }
 
-            try {
-                socket.close();
-            } catch (IOException ignored) {
-            }
+            try { socket.close(); } catch (IOException ignored) {}
         }
     }
 
@@ -121,26 +163,25 @@ public class ClientHandler implements Runnable {
             try {
                 while (running) {
                     String message = outgoing.take();
-
-                    if ("__CLOSE__".equals(message)) {
-                        break;
-                    }
+                    if ("__CLOSE__".equals(message)) break;
 
                     PrintWriter writer = out;
-                    if (writer == null) {
-                        continue;
-                    }
+                    if (writer == null) continue;
 
                     writer.println(message);
-
-                    if (writer.checkError()) {
-                        break;
-                    }
+                    if (writer.checkError()) break;
                 }
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
         });
+    }
+
+    private void detachForReconnect() {
+        replacedByReconnect = true;
+        running = false;
+        outgoing.put("__CLOSE__");
+        try { socket.close(); } catch (IOException ignored) {}
     }
 
     private String authenticate(BufferedReader in) throws IOException {
@@ -155,11 +196,7 @@ public class ClientHandler implements Runnable {
 
             switch (cmd) {
                 case "REGISTER" -> {
-                    if (parts.length < 3) {
-                        send("AUTH_FAIL missing arguments");
-                        continue;
-                    }
-
+                    if (parts.length < 3) { send("AUTH_FAIL missing arguments"); continue; }
                     if (userManager.register(parts[1], parts[2])) {
                         token = userManager.login(parts[1], parts[2]);
                         send("AUTH_OK " + token);
@@ -168,13 +205,8 @@ public class ClientHandler implements Runnable {
                         send("AUTH_FAIL username already taken");
                     }
                 }
-
                 case "LOGIN" -> {
-                    if (parts.length < 3) {
-                        send("AUTH_FAIL missing arguments");
-                        continue;
-                    }
-
+                    if (parts.length < 3) { send("AUTH_FAIL missing arguments"); continue; }
                     token = userManager.login(parts[1], parts[2]);
                     if (token != null) {
                         send("AUTH_OK " + token);
@@ -183,13 +215,8 @@ public class ClientHandler implements Runnable {
                         send("AUTH_FAIL invalid credentials");
                     }
                 }
-
                 case "TOKEN" -> {
-                    if (parts.length < 2) {
-                        send("AUTH_FAIL missing token");
-                        continue;
-                    }
-
+                    if (parts.length < 2) { send("AUTH_FAIL missing token"); continue; }
                     String user = userManager.validateToken(parts[1]);
                     if (user != null) {
                         token = parts[1];
@@ -199,7 +226,6 @@ public class ClientHandler implements Runnable {
                         send("AUTH_FAIL invalid or expired token");
                     }
                 }
-
                 default -> send("AUTH_FAIL unknown command");
             }
         }
@@ -209,37 +235,22 @@ public class ClientHandler implements Runnable {
     }
 
     private void handleMsg(String text) {
-        if (currentRoom == null) {
-            send("ERROR not in a room");
-            return;
-        }
-
-        if (text.isBlank()) {
-            return;
-        }
-
-        currentRoom.broadcast(username + ": " + text);
+        if (currentRoom == null) { send("ERROR not in a room"); return; }
+        if (!text.isBlank()) currentRoom.broadcast(username + ": " + text);
     }
 
     private void handleList() {
         send("Available rooms:");
-
-        for (String name : roomManager.listNames()) {
-            send("  - " + name);
-        }
-
-        send("Commands: /join <room>  |  /create <room>  |  QUIT");
+        for (String name : roomManager.listNames()) send("  - " + name);
+        send("Commands outside a room: /join <room>  |  /create <room>  |  QUIT");
+        send("Inside a room: /leave leaves the room, QUIT exits the client");
     }
 
     public void send(String message) {
-        if (message != null && running) {
-            outgoing.put(message);
-        }
+        if (message != null && running) outgoing.put(message);
     }
 
-    public String getUsername() {
-        return username;
-    }
+    public String getUsername() { return username; }
 
     private static class MessageQueue {
         private final LinkedList<String> queue = new LinkedList<>();
@@ -248,24 +259,16 @@ public class ClientHandler implements Runnable {
 
         void put(String msg) {
             lock.lock();
-            try {
-                queue.addLast(msg);
-                notEmpty.signal();
-            } finally {
-                lock.unlock();
-            }
+            try { queue.addLast(msg); notEmpty.signal(); }
+            finally { lock.unlock(); }
         }
 
         String take() throws InterruptedException {
             lock.lock();
             try {
-                while (queue.isEmpty()) {
-                    notEmpty.await();
-                }
+                while (queue.isEmpty()) notEmpty.await();
                 return queue.removeFirst();
-            } finally {
-                lock.unlock();
-            }
+            } finally { lock.unlock(); }
         }
     }
 }

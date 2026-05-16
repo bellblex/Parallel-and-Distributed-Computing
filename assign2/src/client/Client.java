@@ -16,75 +16,140 @@ public class Client {
     private static final Object ioLock = new Object();
     private static volatile String inputBuf = "";
 
+    private static final int CHAT_QUIT         = 0;
+    private static final int CHAT_LEFT         = 1; 
+    private static final int CHAT_DISCONNECTED = 2; 
+
+    private record AuthResult(String username, String token) {}
+
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
             System.err.println("Usage: java -cp out client.Client <host> <port> [truststore.p12]");
             return;
         }
+        String host       = args[0];
+        int    port       = Integer.parseInt(args[1]);
         String truststore = args.length > 2 ? args[2] : "ssl/server.p12";
-        Socket socket = createTLSSocket(args[0], Integer.parseInt(args[1]), truststore);
-        BufferedReader serverIn  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        PrintWriter   serverOut  = new PrintWriter(socket.getOutputStream(), true);
 
         Runtime.getRuntime().addShutdownHook(new Thread(Client::restoreTerminal));
 
-        AtomicBoolean inChat = new AtomicBoolean(false);
-        MessageQueue msgQueue = new MessageQueue();
+        String savedToken = null;
 
-        // server-listener virtual thread
-        Thread.ofVirtual().start(() -> {
+        reconnectLoop:
+        while (true) {
+
+            // Connect 
+            Socket socket;
             try {
-                String line;
-                while ((line = serverIn.readLine()) != null) {
-                    if (inChat.get()) {
-                        synchronized (ioLock) {
-                            // erase the current input line, print the message, reprint prompt
-                            System.out.print("\r\033[2K");
-                            System.out.println(line);
-                            System.out.print("> " + inputBuf);
-                            System.out.flush();
+                socket = createTLSSocket(host, port, truststore);
+            } catch (Exception e) {
+                System.out.println("[Cannot connect to server: " + e.getMessage() + ". Retrying in 3s...]");
+                Thread.sleep(3000);
+                continue;
+            }
+
+            BufferedReader serverIn  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            PrintWriter    serverOut = new PrintWriter(socket.getOutputStream(), true);
+
+            AtomicBoolean inChat      = new AtomicBoolean(false);
+            AtomicBoolean disconnected = new AtomicBoolean(false);
+            MessageQueue  msgQueue    = new MessageQueue();
+
+            Thread.ofVirtual().start(() -> {
+                try {
+                    String line;
+                    while ((line = serverIn.readLine()) != null) {
+                        if (inChat.get()) {
+                            synchronized (ioLock) {
+                                System.out.print("\r\033[2K");
+                                System.out.println(line);
+                                System.out.print("> " + inputBuf);
+                                System.out.flush();
+                            }
+                        } else {
+                            msgQueue.put(line);
                         }
-                    } else {
-                        msgQueue.put(line);
+                    }
+                } catch (IOException ignored) {}
+
+                disconnected.set(true);
+                if (inChat.get()) {
+                    synchronized (ioLock) {
+                        System.out.print("\r\033[2K");
+                        System.out.println("[Connection lost. Press Enter to reconnect.]");
+                        System.out.flush();
                     }
                 }
-            } catch (IOException e) {
-                System.out.println("\n[Server disconnected]");
+                msgQueue.put("__DISCONNECTED__");
+            });
+
+            //Authenticate
+            String banner = msgQueue.take();
+            if ("__DISCONNECTED__".equals(banner)) {
+                try { socket.close(); } catch (IOException ignored) {}
+                Thread.sleep(2000);
+                continue reconnectLoop;
             }
-        });
 
-        msgQueue.take();
+            if (savedToken != null) {
 
-        // auth phase
-        String username = doAuth(serverOut, msgQueue);
-        if (username == null) {
-            socket.close();
-            return;
-        }
-
-        // room selection + chat loop
-        while (true) {
-            boolean ready = doRoomSelection(serverOut, msgQueue);
-            if (!ready) break;
-
-            inChat.set(true);
-            setRawMode();
-            synchronized (ioLock) {
-                System.out.print("> ");
-                System.out.flush();
+                serverOut.println("TOKEN " + savedToken);
+                String resp = msgQueue.take();
+                if ("__DISCONNECTED__".equals(resp)) {
+                    try { socket.close(); } catch (IOException ignored) {}
+                    Thread.sleep(2000);
+                    continue reconnectLoop;
+                }
+                if (!resp.startsWith("AUTH_OK")) {
+                  
+                    savedToken = null;
+                    AuthResult ar = doAuth(serverOut, msgQueue);
+                    if (ar == null) { try { socket.close(); } catch (IOException ignored) {} break; }
+                    savedToken = ar.token();
+                } else {
+                    savedToken = resp.split(" ", 2)[1].trim();
+                }
+            } else {
+                AuthResult ar = doAuth(serverOut, msgQueue);
+                if (ar == null) { try { socket.close(); } catch (IOException ignored) {} break; }
+                savedToken = ar.token();
             }
-            boolean leftRoom = doChat(serverOut, inChat);
-            restoreTerminal();
-            if (!leftRoom) break;
+
+            //Room selection
+            AtomicBoolean intentionalQuit = new AtomicBoolean(false);
+
+            sessionLoop:
+            while (true) {
+                boolean ready = doRoomSelection(serverOut, msgQueue, intentionalQuit);
+                if (!ready) {
+                    if (intentionalQuit.get()) break reconnectLoop; 
+                    break sessionLoop;                          
+                }
+
+                inChat.set(true);
+                setRawMode();
+                synchronized (ioLock) { System.out.print("> "); System.out.flush(); }
+
+                int result = doChat(serverOut, inChat, disconnected);
+                restoreTerminal();
+                inChat.set(false);
+
+                switch (result) {
+                    case CHAT_QUIT         -> { try { socket.close(); } catch (IOException ignored) {} break reconnectLoop; }
+                    case CHAT_DISCONNECTED -> { break sessionLoop; }
+                    case CHAT_LEFT         -> {} 
+                }
+            }
+
+            try { socket.close(); } catch (IOException ignored) {}
+            System.out.println("[Reconnecting in 2s...]");
+            Thread.sleep(2000);
         }
 
         restoreTerminal();
-        socket.close();
     }
 
-    // authentication 
-
-    private static String doAuth(PrintWriter serverOut, MessageQueue queue)
+    private static AuthResult doAuth(PrintWriter serverOut, MessageQueue queue)
             throws Exception {
         BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
 
@@ -93,7 +158,6 @@ public class Client {
             System.out.println("  Chatting Room - Authentication Required");
             System.out.println("  1. Login");
             System.out.println("  2. Register");
-            System.out.println("  3. Reconnect with token");
             System.out.print("  Choice: ");
             System.out.flush();
 
@@ -110,9 +174,11 @@ public class Client {
                     serverOut.println("LOGIN " + user + " " + new String(pass));
                     Arrays.fill(pass, '\0');
                     String resp = queue.take();
+                    if ("__DISCONNECTED__".equals(resp)) return null;
                     if (resp.startsWith("AUTH_OK")) {
+                        String token = resp.split(" ", 2)[1].trim();
                         System.out.println("  Welcome, " + user + "!");
-                        return user;
+                        return new AuthResult(user, token);
                     }
                     System.out.println("  Login failed.");
                 }
@@ -126,44 +192,24 @@ public class Client {
                     while (true) {
                         pass1 = readMasked("  Password: ");
                         String err = validatePassword(pass1);
-                        if (err != null) {
-                            Arrays.fill(pass1, '\0');
-                            System.out.println("  " + err);
-                            continue;
-                        }
+                        if (err != null) { Arrays.fill(pass1, '\0'); System.out.println("  " + err); continue; }
                         pass2 = readMasked("  Confirm password: ");
                         if (Arrays.equals(pass1, pass2)) break;
-                        Arrays.fill(pass1, '\0');
-                        Arrays.fill(pass2, '\0');
+                        Arrays.fill(pass1, '\0'); Arrays.fill(pass2, '\0');
                         System.out.println("  Passwords do not match, try again.");
                     }
-
                     serverOut.println("REGISTER " + user + " " + new String(pass1));
-                    Arrays.fill(pass1, '\0');
-                    Arrays.fill(pass2, '\0');
-
+                    Arrays.fill(pass1, '\0'); Arrays.fill(pass2, '\0');
                     String resp = queue.take();
+                    if ("__DISCONNECTED__".equals(resp)) return null;
                     if (resp.startsWith("AUTH_OK")) {
+                        String token = resp.split(" ", 2)[1].trim();
                         System.out.println("  Registered and logged in as " + user + "!");
-                        return user;
+                        return new AuthResult(user, token);
                     }
                     System.out.println("  Registration failed: " + resp);
                 }
-                case "3" -> {
-                    System.out.print("  Token: ");
-                    System.out.flush();
-                    String token = stdin.readLine();
-                    if (token == null || token.isBlank()) continue;
-                    serverOut.println("TOKEN " + token.trim());
-                    String resp = queue.take();
-                    if (resp.startsWith("AUTH_OK")) {
-                        String user = resp.split(" ", 2).length > 1 ? resp.split(" ", 2)[1] : "?";
-                        System.out.println("  Reconnected!");
-                        return user;
-                    }
-                    System.out.println("  Token rejected: " + resp);
-                }
-                default -> System.out.println("  Invalid choice, enter 1, 2 or 3.");
+                default -> System.out.println("  Invalid choice, enter 1 or 2.");
             }
         }
         System.out.println("  Too many failed attempts.");
@@ -172,87 +218,99 @@ public class Client {
 
     // room selection
 
-    private static boolean doRoomSelection(PrintWriter serverOut, MessageQueue queue)
-            throws Exception {
+    private static boolean doRoomSelection(PrintWriter serverOut, MessageQueue queue,
+                                           AtomicBoolean intentionalQuit) throws Exception {
         BufferedReader stdin = new BufferedReader(new InputStreamReader(System.in));
+        boolean promptShown = false;
 
         while (true) {
-            String first = queue.take();
-            if ("CHAT_READY".equals(first)) return true;
-            System.out.println(first);
-
             String msg;
-            while ((msg = queue.poll(400)) != null) {
-                if ("CHAT_READY".equals(msg)) return true;
+            while ((msg = queue.poll(100)) != null) {
+                if ("CHAT_READY".equals(msg))       return true;
+                if ("__DISCONNECTED__".equals(msg)) return false;
                 System.out.println(msg);
+                promptShown = false;
             }
-            System.out.flush();
 
-            System.out.print("> ");
-            System.out.flush();
-            String input = stdin.readLine();
-            if (input == null) return false;
-            serverOut.println(input);
+            if (!promptShown) {
+                System.out.print("> ");
+                System.out.flush();
+                promptShown = true;
+            }
+
+            if (stdin.ready()) {
+                String input = stdin.readLine();
+                if (input == null) return false;
+                promptShown = false;
+                if (input.trim().equalsIgnoreCase("QUIT")) {
+                    intentionalQuit.set(true);
+                    serverOut.println("QUIT");
+                    return false;
+                }
+                serverOut.println(input);
+            }
         }
     }
 
     // Chat
 
-    private static boolean doChat(PrintWriter serverOut, AtomicBoolean inChat) throws IOException {
+    private static int doChat(PrintWriter serverOut, AtomicBoolean inChat,
+                               AtomicBoolean disconnected) throws IOException {
         StringBuilder buf = new StringBuilder();
-        int c;
-        while ((c = System.in.read()) != -1) {
+        while (true) {
+ 
+            if (disconnected.get()) return CHAT_DISCONNECTED;
+
+            if (System.in.available() == 0) {
+                try { Thread.sleep(50); } catch (InterruptedException ignored) {}
+                continue;
+            }
+
+            int c = System.in.read();
+            if (c == -1) return CHAT_DISCONNECTED;
+
             if (c == '\n' || c == '\r') {
                 String line = buf.toString().trim();
                 buf.setLength(0);
                 inputBuf = "";
-                synchronized (ioLock) {
-                    System.out.print("\r\033[2K");
-                    System.out.flush();
-                }
+                synchronized (ioLock) { System.out.print("\r\033[2K"); System.out.flush(); }
+
+                if (disconnected.get()) return CHAT_DISCONNECTED;
+
                 if (line.equalsIgnoreCase("QUIT")) {
                     serverOut.println("QUIT");
-                    return false;
+                    return CHAT_QUIT;
                 }
                 if (line.equalsIgnoreCase("/leave")) {
+                 
                     inChat.set(false);
                     serverOut.println("/leave");
-                    return true;
+                    return CHAT_LEFT;
                 }
                 if (!line.isEmpty()) {
                     serverOut.println(line);
+                    if (serverOut.checkError()) return CHAT_DISCONNECTED;
                 }
-                synchronized (ioLock) {
-                    System.out.print("> ");
-                    System.out.flush();
-                }
-            } else if (c == 127 || c == 8) { // delete
+                synchronized (ioLock) { System.out.print("> "); System.out.flush(); }
+
+            } else if (c == 127 || c == 8) {
                 if (buf.length() > 0) {
                     buf.deleteCharAt(buf.length() - 1);
                     inputBuf = buf.toString();
-                    synchronized (ioLock) {
-                        System.out.print("\b \b");
-                        System.out.flush();
-                    }
+                    synchronized (ioLock) { System.out.print("\b \b"); System.out.flush(); }
                 }
-            } else if (c == 3) { // Ctrl+C
+            } else if (c == 3) { 
                 serverOut.println("QUIT");
-                return false;
-            } else if (c >= 32 && c < 127) { // printable ASCII
+                return CHAT_QUIT;
+            } else if (c >= 32 && c < 127) {
                 buf.append((char) c);
                 inputBuf = buf.toString();
-                synchronized (ioLock) {
-                    System.out.print((char) c);
-                    System.out.flush();
-                }
+                synchronized (ioLock) { System.out.print((char) c); System.out.flush(); }
             }
         }
-        return false;
     }
 
-    // helpers
-
-    //password -> echoing '*' for each char
+    // Helpers
     private static char[] readMasked(String prompt) {
         System.out.print(prompt);
         System.out.flush();
@@ -262,20 +320,12 @@ public class Client {
             int c;
             while ((c = System.in.read()) != -1) {
                 if (c == '\n' || c == '\r') break;
-                if (c == 127 || c == 8) { // delete
-                    if (sb.length() > 0) {
-                        sb.deleteCharAt(sb.length() - 1);
-                        System.out.print("\b \b");
-                        System.out.flush();
-                    }
-                } else if (c == 3) { // Ctrl+C
-                    System.out.println();
-                    stty("echo icanon");
-                    System.exit(0);
+                if (c == 127 || c == 8) {
+                    if (sb.length() > 0) { sb.deleteCharAt(sb.length() - 1); System.out.print("\b \b"); System.out.flush(); }
+                } else if (c == 3) {
+                    System.out.println(); stty("echo icanon"); System.exit(0);
                 } else if (c >= 32) {
-                    sb.append((char) c);
-                    System.out.print('*');
-                    System.out.flush();
+                    sb.append((char) c); System.out.print('*'); System.out.flush();
                 }
             }
             System.out.println();
@@ -286,9 +336,6 @@ public class Client {
             try { stty("echo icanon"); } catch (Exception ignored) {}
         }
     }
-
-    //returns a error if the password fails any rule
-    //rules: 8+ chars, uppercase, lowercase, digit, special character
 
     private static String validatePassword(char[] pass) {
         String p = new String(pass);
@@ -312,47 +359,32 @@ public class Client {
         return ctx.getSocketFactory().createSocket(host, port);
     }
 
-    private static void setRawMode() {
-        try { stty("-echo -icanon min 1 time 0"); } catch (Exception ignored) {}
-    }
-
-    private static void restoreTerminal() {
-        try { stty("echo icanon"); } catch (Exception ignored) {}
-    }
+    private static void setRawMode()      { try { stty("-echo -icanon min 1 time 0"); } catch (Exception ignored) {} }
+    private static void restoreTerminal() { try { stty("echo icanon");               } catch (Exception ignored) {} }
 
     private static void stty(String args) throws Exception {
         new ProcessBuilder("sh", "-c", "stty " + args + " </dev/tty")
             .redirectError(ProcessBuilder.Redirect.DISCARD)
-            .start()
-            .waitFor();
+            .start().waitFor();
     }
 
     private static class MessageQueue {
         private final LinkedList<String> queue = new LinkedList<>();
-        private final ReentrantLock lock = new ReentrantLock();
-        private final Condition notEmpty = lock.newCondition();
+        private final ReentrantLock lock       = new ReentrantLock();
+        private final Condition notEmpty       = lock.newCondition();
 
         void put(String msg) {
             lock.lock();
-            try {
-                queue.add(msg);
-                notEmpty.signal();
-            } finally {
-                lock.unlock();
-            }
+            try { queue.add(msg); notEmpty.signal(); }
+            finally { lock.unlock(); }
         }
 
         String take() throws InterruptedException {
             lock.lock();
-            try {
-                while (queue.isEmpty()) notEmpty.await();
-                return queue.poll();
-            } finally {
-                lock.unlock();
-            }
+            try { while (queue.isEmpty()) notEmpty.await(); return queue.poll(); }
+            finally { lock.unlock(); }
         }
 
-        // returns null if nothing arrives within timeoutMillis
         String poll(long timeoutMillis) throws InterruptedException {
             lock.lock();
             try {
@@ -362,9 +394,7 @@ public class Client {
                     nanos = notEmpty.awaitNanos(nanos);
                 }
                 return queue.poll();
-            } finally {
-                lock.unlock();
-            }
+            } finally { lock.unlock(); }
         }
     }
 }
