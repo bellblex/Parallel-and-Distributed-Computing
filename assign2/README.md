@@ -56,6 +56,7 @@ Commands before joining a room:
 
 - `/join RoomName` you join an existing room.
 - `/create MyRoom` if the name of the room is unique, you create a new room.
+- `/createai MyRoom prompt text...` creates a new AI room with the given prompt. The room is marked as `[AI]` in the room list. Ollama/Bot responses are not connected yet.
 - `QUIT`
 
 

@@ -10,16 +10,32 @@ public class Room {
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("HH:mm");
     private final String name;
+    private final boolean aiRoom;
+    private final String aiPrompt;
     private final List<ClientHandler> members = new ArrayList<>();
     private final List<String> history = new ArrayList<>();
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
 
     public Room(String name) {
+        this(name, false, null);
+    }
+
+    public Room(String name, boolean aiRoom, String aiPrompt) {
         this.name = name;
+        this.aiRoom = aiRoom;
+        this.aiPrompt = aiPrompt;
     }
 
     public String getName() {
         return name;
+    }
+
+    public boolean isAiRoom() {
+        return aiRoom;
+    }
+
+    public String getAiPrompt() {
+        return aiPrompt;
     }
 
     public void join(ClientHandler client) {
@@ -39,6 +55,9 @@ public class Room {
         }
 
         for (ClientHandler m : existingMembers) m.send(msg);
+        if (aiRoom && aiPrompt != null && !aiPrompt.isBlank()) {
+            client.send("[AI room prompt: " + aiPrompt + "]");
+        }
         for (String h : historySnapshot)        client.send(h);
     }
 

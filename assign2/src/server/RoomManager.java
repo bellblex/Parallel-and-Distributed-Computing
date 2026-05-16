@@ -36,10 +36,26 @@ public class RoomManager {
         }
     }
 
+    public Room createAiIfAbsent(String name, String prompt) {
+        lock.writeLock().lock();
+        try {
+            if (rooms.containsKey(name)) return null;
+            Room room = new Room(name, true, prompt);
+            rooms.put(name, room);
+            return room;
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
     public List<String> listNames() {
         lock.readLock().lock();
         try {
-            return new ArrayList<>(rooms.keySet());
+            List<String> names = new ArrayList<>();
+            for (Room room : rooms.values()) {
+                names.add(room.isAiRoom() ? room.getName() + " [AI]" : room.getName());
+            }
+            return names;
         } finally {
             lock.readLock().unlock();
         }
