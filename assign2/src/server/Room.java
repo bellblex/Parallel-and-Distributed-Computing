@@ -28,7 +28,7 @@ public class Room {
     private final List<ClientHandler> members = new ArrayList<>();
     private final List<String> history = new ArrayList<>();
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
-    private final Lock aiLock = new ReentrantLock();
+    private final ReentrantLock aiLock = new ReentrantLock();
 
     public Room(String name) {
         this(name, false, null);
@@ -220,7 +220,18 @@ public class Room {
     }
 
     private void requestBotReply(String triggeringMessage, List<String> context) {
-        aiLock.lock();
+        boolean acquired;
+        try {
+            acquired = aiLock.tryLock(30, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        if (!acquired) {
+            broadcast("Bot: [AI is busy, try again later]");
+            return;
+        }
+
         boolean stopped = false;
         try {
             broadcastControl("AI_THINKING_START");

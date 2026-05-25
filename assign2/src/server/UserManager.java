@@ -47,11 +47,11 @@ public class UserManager {
         try {
             if (credentials.containsKey(username)) return false;
             credentials.put(username, hashPassword(password));
-            saveUsers();
-            return true;
         } finally {
             credLock.writeLock().unlock();
         }
+        saveUsers();
+        return true;
     }
 
     public String login(String username, String password) {
@@ -74,23 +74,30 @@ public class UserManager {
     }
 
     public String validateToken(String token) {
-        String tokenKey = tokenKey(token);
-        boolean changed = false;
-        tokenLock.writeLock().lock();
+    String tokenKey = tokenKey(token);
+    String username = null;
+    boolean expired = false;
+
+    tokenLock.writeLock().lock();
         try {
             TokenInfo info = tokens.get(tokenKey);
             if (info == null) return null;
             if (Instant.now().isAfter(info.expiry())) {
                 tokens.remove(tokenKey);
-                removeSession(tokenKey);
-                changed = true;
-                return null;
+                expired = true;
+            } else {
+                username = info.username();
             }
-            return info.username();
         } finally {
             tokenLock.writeLock().unlock();
-            if (changed) saveTokensAndSessions();
         }
+
+        if (expired) {
+            removeSession(tokenKey);      
+            saveTokensAndSessions();
+            return null;
+        }
+        return username;
     }
 
     public SessionBinding bindConnection(String token, String username, ClientHandler handler) {
@@ -208,6 +215,7 @@ public class UserManager {
         Path path = Path.of(tokensFilePath);
         if (!Files.exists(path)) return;
 
+        //Lock order: tokenLock always before sessionLock
         tokenLock.writeLock().lock();
         sessionLock.writeLock().lock();
         try {

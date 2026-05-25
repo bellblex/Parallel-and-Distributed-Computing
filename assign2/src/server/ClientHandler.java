@@ -22,7 +22,7 @@ public class ClientHandler implements Runnable {
     private String username;
     private String token;
     private Room currentRoom;
-    private PrintWriter out;
+    private volatile PrintWriter out;
 
     private final MessageQueue outgoing = new MessageQueue();
     private volatile boolean running     = true;
